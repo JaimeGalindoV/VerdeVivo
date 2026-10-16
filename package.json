@@ -4,7 +4,9 @@
   "description": "Este proyecto es una pagina web enfocado en el backend :)",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node server.js", 
+    "dev": "node --watch server.js", 
+    "test": "echo \"Todavía no tenemos pruebas\""
   },
   "repository": {
     "type": "git",
