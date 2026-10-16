@@ -1,0 +1,24 @@
+{
+  "name": "proyecto_integrador_backend",
+  "version": "1.0.0",
+  "description": "Este proyecto es una pagina web enfocado en el backend :)",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AnaGoche/Proyecto_Integrador_Backend.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/AnaGoche/Proyecto_Integrador_Backend/issues"
+  },
+  "homepage": "https://github.com/AnaGoche/Proyecto_Integrador_Backend#readme",
+  "dependencies": {
+    "express": "^5.3.0"
+  }
+}
