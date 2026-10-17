@@ -16,7 +16,18 @@ async function connectMongo() {
     return database;
 }
 
+async function findAllMateriales() {
+    const db = await connectMongo();
+
+    return db
+        .collection('materiales')
+        .find({})
+        .sort({ nombre: 1 })
+        .toArray();
+}
+
 module.exports = {
-    connectMongo
+    connectMongo,
+    findAllMateriales
 };
 
