@@ -4,8 +4,8 @@
   "description": "Este proyecto es una pagina web enfocado en el backend :)",
   "main": "index.js",
   "scripts": {
-    "start": "node server.js", 
-    "dev": "node --watch server.js", 
+    "start": "node server.js",
+    "dev": "node --watch server.js",
     "test": "echo \"Todavía no tenemos pruebas\""
   },
   "repository": {
@@ -21,6 +21,8 @@
   },
   "homepage": "https://github.com/AnaGoche/Proyecto_Integrador_Backend#readme",
   "dependencies": {
-    "express": "^5.3.0"
+    "dotenv": "^18.0.8",
+    "express": "^5.3.0",
+    "mongodb": "^7.7.0"
   }
 }
