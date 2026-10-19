@@ -18,6 +18,10 @@ app.use('/api/ubicaciones', ubicacionesRoutes);
 app.use((request, response) => {
     response.status(404).json({ error: 'Ruta no encontrada' });
 });
+app.use((error, request, response, next) => {
+    console.error(error);
+    response.status(500).json({ error: 'Error interno del servidor' });
+});
 
 
 /* se sustituye para que primero compruebe la conexion con MongoDB y despues inicie
