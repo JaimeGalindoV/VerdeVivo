@@ -5,8 +5,9 @@ const express = require('express');
 const app = express();
 const materialesRoutes = require('./routes/materiales.routes');
 const ubicacionesRoutes = require('./routes/ubicaciones.routes');
+const cors = require('cors');
 
-
+app.use(cors());
 app.use(express.json());
 
 app.use('/api/materiales', materialesRoutes);
