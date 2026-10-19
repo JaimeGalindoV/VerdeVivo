@@ -14,6 +14,12 @@ app.use('/api/materiales', materialesRoutes);
 app.use('/api/ubicaciones', ubicacionesRoutes);
 
 
+
+app.use((request, response) => {
+    response.status(404).json({ error: 'Ruta no encontrada' });
+});
+
+
 /* se sustituye para que primero compruebe la conexion con MongoDB y despues inicie
 app.listen(3000, '127.0.0.1', () => { 
     console.log('Servidor en http://127.0.0.1:3000'); 
