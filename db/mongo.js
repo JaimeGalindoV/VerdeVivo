@@ -36,10 +36,21 @@ async function findAllUbicaciones() {
         .toArray();
 }
 
+async function findUbicacionesByMaterial(materialId) {
+    const db = await connectMongo();
+
+    return db
+        .collection('ubicaciones')
+        .find({ materiales: materialId })
+        .sort({ nombre: 1 })
+        .toArray();
+}
+
 module.exports = {
     connectMongo,
     findAllMateriales,
-    findAllUbicaciones
+    findAllUbicaciones,
+    findUbicacionesByMaterial
 };
 
 
