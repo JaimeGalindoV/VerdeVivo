@@ -1,15 +1,13 @@
-function getUbicaciones(request, response) {
-    response.json({
-        ubicaciones: [
-            {
-                id: 1,
-                nombre: 'Centro1',
-                direccion: 'Direccion1',
-                municipio: 'Municipio1',
-                materiales: [1, 2]
-            }
-        ]
-    });
+const { findAllUbicaciones } = require('../db/mongo');
+
+async function getUbicaciones(request, response, next) {
+    try {
+        const ubicaciones = await findAllUbicaciones();
+
+        return response.json({ ubicaciones });
+    } catch (error) {
+        return next(error);
+    }
 }
 
 module.exports = {
