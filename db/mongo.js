@@ -42,8 +42,4 @@ module.exports = {
     findAllUbicaciones
 };
 
-module.exports = {
-    connectMongo,
-    findAllMateriales
-};
 
