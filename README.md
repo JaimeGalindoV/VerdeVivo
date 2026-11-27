@@ -9,7 +9,7 @@
 | **Profesor** | FLORES LUIS, DARIO GERARDO |
 | **Integrante 1** | [Brenda Liliana Fernandez Martinez] - Expediente: [758129] |
 | **Integrante 2** | [Ana Lucia Goche Lopez] - Expediente: [757998] |
-| **Integrante 3** | [Jaime Galindo] |
+| **Integrante 3** | [Jaime Enrique Galindo Villegas] - Expediente: [745909] |
 
 ## ¿Qué es Verde Vivo?
 
