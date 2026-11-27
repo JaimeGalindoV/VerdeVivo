@@ -2,11 +2,12 @@
   "name": "proyecto_integrador_backend",
   "version": "1.0.0",
   "description": "Este proyecto es una pagina web enfocado en el backend :)",
-  "main": "index.js",
+  "main": "src/server.js",
   "scripts": {
-    "start": "node server.js",
-    "dev": "node --watch server.js",
-    "test": "echo \"Todavía no tenemos pruebas\""
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "jest --runInBand",
+    "seed": "node scripts/seed.js"
   },
   "repository": {
     "type": "git",
@@ -24,6 +25,11 @@
     "cors": "^2.8.6",
     "dotenv": "^18.0.8",
     "express": "^5.3.0",
-    "mongodb": "^7.7.0"
+    "mongoose": "^8.24.11"
+  },
+  "devDependencies": {
+    "jest": "^30.5.2",
+    "mongodb-memory-server": "^11.4.0",
+    "supertest": "^7.3.2"
   }
 }
