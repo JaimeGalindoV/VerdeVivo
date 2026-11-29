@@ -126,6 +126,9 @@ async function seed() {
     await Material.deleteMany({});
     await Centro.deleteMany({});
 
+    // Alinea los indices de la base con los del modelo (p. ej. la collation de Material.nombre).
+    await Material.syncIndexes();
+
     const materialesInsertados = await Material.insertMany(
         MATERIALES.map(({ nombre }) => ({ nombre }))
     );

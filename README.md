@@ -130,7 +130,7 @@ Corre con Jest usando `mongodb-memory-server`, así que no necesita una instanci
 
 Las rutas que requieren sesión llevan el encabezado `Authorization: Bearer <token>`, con el token que regresa `POST /api/auth/google`.
 
-Toda respuesta de error tiene la forma `{ "error": "mensaje", "detalles": [...] }` (`detalles` solo en validación o duplicado).
+Toda respuesta de error tiene la forma `{ "error": "mensaje", "detalles": [...] }` (`detalles` solo en validación, duplicado o borrado bloqueado).
 
 | Código | Cuándo |
 |---|---|
@@ -138,7 +138,7 @@ Toda respuesta de error tiene la forma `{ "error": "mensaje", "detalles": [...] 
 | 401 | Falta el token, es inválido o venció |
 | 403 | La acción requiere ser administrador |
 | 404 | No existe |
-| 409 | Registro duplicado |
+| 409 | Registro duplicado o borrado bloqueado |
 | 500 | Error interno |
 
 ### `GET /api/health`
@@ -181,7 +181,54 @@ Requiere sesión. Regresa el usuario del token.
 Público. Regresa todos los materiales ordenados por nombre.
 
 ```json
-{ "materiales": [{ "_id": "...", "nombre": "Electronicos" }] }
+{ "materiales": [{ "_id": "...", "nombre": "Electronicos", "descripcion": "..." }] }
+```
+
+### `GET /api/materiales/:id`
+
+Público. Regresa un material.
+
+```json
+{ "material": { "_id": "...", "nombre": "Vidrios", "descripcion": "Botellas y frascos" } }
+```
+
+404 si no existe; 400 si el id está mal formado.
+
+### `POST /api/materiales`
+
+Solo administrador. Crea un material.
+
+```json
+{ "nombre": "Vidrios", "descripcion": "Botellas y frascos" }
+```
+
+- `nombre`: obligatorio, máximo 60 caracteres. No se puede repetir; la comparación no distingue mayúsculas ni acentos ("Vidrios", "VIDRIOS" y "Vídrios" son el mismo).
+- `descripcion`: opcional, máximo 500 caracteres.
+- Cualquier otro campo del cuerpo se ignora.
+
+Responde 201 `{ "material": { ... } }`. 400 si los datos no son válidos; 409 si el nombre ya existe.
+
+### `PATCH /api/materiales/:id`
+
+Solo administrador. Modifica solo los campos que se envían (`nombre` y/o `descripcion`), con las mismas reglas que al crear.
+
+```json
+{ "descripcion": "Botellas, frascos y vasos" }
+```
+
+Responde 200 `{ "material": { ... } }`. 400, 404 o 409 según el caso.
+
+### `DELETE /api/materiales/:id`
+
+Solo administrador. Responde 204 sin cuerpo.
+
+Si algún centro recibe el material, no se borra y responde 409 con esos centros:
+
+```json
+{
+  "error": "No se puede borrar: hay centros que reciben este material",
+  "detalles": [{ "_id": "...", "nombre": "Recyglass" }]
+}
 ```
 
 ### `GET /api/centros`
