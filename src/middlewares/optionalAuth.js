@@ -1,5 +1,3 @@
-// TODO(Ana): esto es responsabilidad tuya segun docs/diseno.md; lo hice yo para no
-// bloquear auth/reportes/favoritos. Revisalo y ajustalo cuando llegues a tu tarea.
 const Usuario = require('../models/usuario.model');
 const { verificarToken } = require('../services/token.service');
 
