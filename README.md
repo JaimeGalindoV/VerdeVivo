@@ -6,20 +6,40 @@
 | | |
 |---|---|
 | **Materia** | TECNOLOGIAS DE DESARROLLO EN EL SERVIDOR |
-| **Profesor** | FLORES LUIS, DARIO GERARDO |
-| **Integrante 1** | [Brenda Liliana Fernandez Martinez] - Expediente: [758129] |
-| **Integrante 2** | [Ana Lucia Goche Lopez] - Expediente: [757998] |
-| **Integrante 3** | [Jaime Enrique Galindo Villegas] - Expediente: [745909] |
+| **Profesor** | CAMACHO GIL, FRANCISCO JAVIER |
+| **Integrante** | [Jaime Enrique Galindo Villegas] - Expediente: [745909] |
 
 ## ¿Qué es Verde Vivo?
 
-Verde Vivo es una pagina web de educación ambiental que ayuda a las personas a **saber dónde reciclar** en la zona metropolitana de Guadalajara. El usuario elige un tipo de material (ropa y calzado, papel y cartón, plásticos, electrónicos o vidrios) y la página le muestra los lugares que lo reciben, con su dirección, teléfonos y sitio web. También permite ver qué materiales acepta cada lugar.
-
-Más adelante también incluye una calculadora de huella de carbono con login de Google.
+Verde Vivo es una pagina web de educación ambiental que ayuda a las personas a **saber dónde reciclar** en la zona metropolitana de Guadalajara. El usuario elige uno o varios tipos de material (ropa y calzado, papel y cartón, plásticos, electrónicos o vidrios) y la página le muestra los centros de acopio que los reciben, ordenados del más cercano al más lejano, con su dirección, teléfonos, horario, sitio web y foto.
 
 ## ¿Qué hace este backend?
 
-API REST para la página web de Verde Vivo. Permite consultar los **materiales reciclables** y los **centros de acopio** donde se reciben, y filtrar los centros por material.
+API REST para la página web de Verde Vivo. Maneja cuatro entidades:
+
+| Entidad | Descripción |
+|---|---|
+| **Materiales** | Tipos de material reciclable. |
+| **Centros** | Centros de acopio, con los materiales que reciben, su ubicación y una foto. |
+| **Reportes** | Avisos de los usuarios cuando la información de un centro es incorrecta (dirección, teléfono, horario, materiales, cerrado u otro). |
+| **Favoritos** | Centros que cada usuario guarda, con una nota opcional. |
+
+### Permisos
+
+El login es con Google. Un usuario es administrador si su correo está en `ADMIN_EMAILS`.
+
+| Entidad | Sin sesión | Usuario con sesión | Administrador |
+|---|---|---|---|
+| Materiales | Consultar | Consultar | Crear, editar y borrar |
+| Centros | Consultar y buscar | Consultar y buscar | Crear, editar, borrar y subir su foto |
+| Reportes | — | Crear y gestionar los suyos mientras estén pendientes | Ver todos y atenderlos |
+| Favoritos | — | Gestionar los suyos | Gestionar los suyos |
+
+### Servicios externos
+
+- **Google Identity**: inicio de sesión.
+- **Nominatim (OpenStreetMap)**: obtiene las coordenadas de cada centro a partir de su dirección.
+- **Cloudinary**: almacena la foto de cada centro.
 
 ## Tecnologías
 
@@ -27,6 +47,7 @@ API REST para la página web de Verde Vivo. Permite consultar los **materiales r
 - Express 5
 - MongoDB con Mongoose
 - Jest + supertest + mongodb-memory-server
+- google-auth-library, jsonwebtoken
 - dotenv, cors
 
 ## Arquitectura
@@ -36,9 +57,12 @@ flowchart LR
     A[Página web / Postman] -->|HTTP| B[src/server.js]
     B --> C[src/app.js]
     C --> D[routes]
-    D --> E[controllers]
+    D --> M[middlewares]
+    M --> E[controllers]
+    E --> S[services]
     E --> F[models]
     F --> G[(MongoDB<br/>verde_vivo)]
+    S --> X[Google / Nominatim / Cloudinary]
 ```
 
 ## Estructura del proyecto
@@ -51,7 +75,8 @@ src/
   models/           un modelo Mongoose por archivo: <recurso>.model.js
   controllers/      <recurso>.controller.js
   routes/           index.js monta todo bajo /api; <recurso>.routes.js
-  middlewares/       validateObjectId, errorHandler
+  services/         lógica y clientes externos (Google, tokens)
+  middlewares/      auth, optionalAuth, requireRole, validateObjectId, errorHandler
   utils/HttpError.js
 scripts/seed.js
 tests/setup.js, tests/unit/, tests/integration/
@@ -64,13 +89,17 @@ tests/setup.js, tests/unit/, tests/integration/
    npm install
    ```
 
-2. Crear un archivo `.env` (puedes copiar `.env.example`) y completar al menos:
+2. Crear un archivo `.env` (puedes copiar `.env.example`) y completar:
    ```dotenv
    PORT=3000
-   MONGODB_URI=mongodb://usuario:contrasena@localhost:27017/verde_vivo?authSource=admin
+   MONGODB_URI=mongodb://admin:admin123@localhost:27017/verde_vivo?authSource=admin
    CORS_ORIGIN=http://localhost:5173
+   JWT_SECRET=una-cadena-larga-y-secreta
+   JWT_EXPIRES_IN=7d
+   GOOGLE_CLIENT_ID=xxxxxxxx.apps.googleusercontent.com
+   ADMIN_EMAILS=tu-correo@iteso.mx
    ```
-   El resto de las variables (Google, JWT, Cloudinary) las usan otras tareas; de momento solo necesitan estar en `.env.example`.
+   `GEOCODING_USER_AGENT` (Nominatim) y las variables `CLOUDINARY_*` se usarán cuando se agreguen la geocodificación y la foto de los centros.
 
 3. Tener MongoDB corriendo. Si usas Docker:
    ```
@@ -95,16 +124,21 @@ tests/setup.js, tests/unit/, tests/integration/
 npm test
 ```
 
-Corre con Jest usando `mongodb-memory-server`, así que no necesita una instancia de Mongo local. La primera corrida puede tardar porque descarga el binario de MongoDB.
+Corre con Jest usando `mongodb-memory-server`, así que no necesita una instancia de Mongo local. La primera corrida puede tardar porque descarga el binario de MongoDB. Google se simula en las pruebas.
 
 ## Endpoints
+
+Las rutas que requieren sesión llevan el encabezado `Authorization: Bearer <token>`, con el token que regresa `POST /api/auth/google`.
 
 Toda respuesta de error tiene la forma `{ "error": "mensaje", "detalles": [...] }` (`detalles` solo en validación o duplicado).
 
 | Código | Cuándo |
 |---|---|
 | 400 | Validación o parámetro de id mal formado |
+| 401 | Falta el token, es inválido o venció |
+| 403 | La acción requiere ser administrador |
 | 404 | No existe |
+| 409 | Registro duplicado |
 | 500 | Error interno |
 
 ### `GET /api/health`
@@ -113,6 +147,33 @@ Público.
 
 ```json
 { "status": "ok" }
+```
+
+### `POST /api/auth/google`
+
+Público. Recibe el `idToken` que entrega Google Identity Services en el frontend, lo verifica y regresa un token propio de la API. Si el usuario no existe, lo crea (como administrador si su correo está en `ADMIN_EMAILS`).
+
+```json
+{ "idToken": "<token de Google>" }
+```
+
+Respuesta 200:
+
+```json
+{
+  "token": "<jwt>",
+  "usuario": { "_id": "...", "email": "...", "nombre": "...", "foto": "...", "rol": "usuario" }
+}
+```
+
+400 si falta `idToken`; 401 si Google no lo acepta.
+
+### `GET /api/auth/me`
+
+Requiere sesión. Regresa el usuario del token.
+
+```json
+{ "usuario": { "_id": "...", "email": "...", "nombre": "...", "rol": "usuario" } }
 ```
 
 ### `GET /api/materiales`

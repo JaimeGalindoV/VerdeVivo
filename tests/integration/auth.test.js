@@ -4,7 +4,7 @@ const request = require('supertest');
 const app = require('../../src/app');
 const Usuario = require('../../src/models/usuario.model');
 const { verificarIdToken } = require('../../src/services/google.service');
-const { firmarToken } = require('../../src/services/token.service');
+const { crearUsuario, bearer } = require('../helpers/auth');
 
 describe('POST /api/auth/google', () => {
     it('responde 400 si falta el idToken', async () => {
@@ -72,30 +72,21 @@ describe('GET /api/auth/me', () => {
     });
 
     it('responde con el usuario autenticado', async () => {
-        const usuario = await Usuario.create({
-            googleId: 'google-4',
-            email: 'valido@iteso.mx',
-            nombre: 'Valido'
-        });
-        const token = firmarToken(usuario);
+        const usuario = await crearUsuario({ email: 'valido@iteso.mx' });
 
-        const respuesta = await request(app).get('/api/auth/me').set('Authorization', `Bearer ${token}`);
+        const respuesta = await request(app).get('/api/auth/me').set('Authorization', bearer(usuario));
 
         expect(respuesta.status).toBe(200);
         expect(respuesta.body.usuario.email).toBe('valido@iteso.mx');
     });
 
     it('responde 401 si el usuario del token ya no existe', async () => {
-        const usuario = await Usuario.create({
-            googleId: 'google-5',
-            email: 'borrado@iteso.mx',
-            nombre: 'Borrado'
-        });
-        const token = firmarToken(usuario);
+        const usuario = await crearUsuario();
+        const autorizacion = bearer(usuario);
 
         await Usuario.deleteOne({ _id: usuario._id });
 
-        const respuesta = await request(app).get('/api/auth/me').set('Authorization', `Bearer ${token}`);
+        const respuesta = await request(app).get('/api/auth/me').set('Authorization', autorizacion);
 
         expect(respuesta.status).toBe(401);
     });
