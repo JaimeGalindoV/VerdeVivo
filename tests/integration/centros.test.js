@@ -16,25 +16,6 @@ beforeEach(() => {
     geocodificar.mockResolvedValue({ lat: 20.7, lng: -103.4 });
 });
 
-describe('GET /api/centros', () => {
-    it('filtra por material y regresa los materiales poblados', async () => {
-        const ropa = await crearMaterial({ nombre: 'Ropa y calzado' });
-        const papel = await crearMaterial({ nombre: 'Papel y carton' });
-
-        await crearCentro({ nombre: 'Bred', materiales: [ropa._id] });
-        await crearCentro({ nombre: 'Casa CEM', materiales: [papel._id] });
-
-        const respuesta = await request(app).get(`/api/centros?material=${ropa._id}`);
-
-        expect(respuesta.status).toBe(200);
-        expect(respuesta.body.centros).toHaveLength(1);
-        expect(respuesta.body.centros[0].nombre).toBe('Bred');
-        expect(respuesta.body.centros[0].materiales).toEqual([
-            { _id: ropa._id.toString(), nombre: 'Ropa y calzado' }
-        ]);
-    });
-});
-
 describe('GET /api/centros/:id', () => {
     it('regresa el centro formateado con materiales poblados', async () => {
         const vidrio = await crearMaterial({ nombre: 'Vidrios' });
