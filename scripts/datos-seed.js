@@ -1,6 +1,6 @@
 // Datos de ejemplo que carga scripts/seed.js.
 // Las coordenadas (lat, lng) se obtuvieron con scripts/geocodificar-centros.js;
-// los centros sin dirección operan a domicilio y no tienen ubicación.
+// los centros sin dirección no tienen ubicación.
 
 const MATERIALES = [
     { id: 1, nombre: 'Ropa y calzado' },

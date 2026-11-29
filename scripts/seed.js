@@ -32,11 +32,11 @@ async function seed() {
         }))
     );
 
-    const aDomicilio = centrosInsertados.filter(centro => !centro.ubicacion).length;
+    const sinUbicacion = centrosInsertados.filter(centro => !centro.ubicacion).length;
 
     console.log(
         `${materialesInsertados.length} materiales y ${centrosInsertados.length} centros insertados ` +
-        `(${aDomicilio} a domicilio)`
+        `(${sinUbicacion} sin ubicación)`
     );
 
     await desconectar();

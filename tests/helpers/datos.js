@@ -11,9 +11,9 @@ function crearMaterial(datos = {}) {
 
 /**
  * Crea un centro válido. Por omisión tiene dirección y ubicación en Guadalajara;
- * con { lat, lng } se cambia la ubicación y con { aDomicilio: true } se crea sin lugar físico.
+ * con { lat, lng } se cambia la ubicación y con { sinUbicacion: true } se crea sin dirección ni ubicación.
  */
-function crearCentro({ lat = 20.6767, lng = -103.3475, aDomicilio = false, ...datos } = {}) {
+function crearCentro({ lat = 20.6767, lng = -103.3475, sinUbicacion = false, ...datos } = {}) {
     contador += 1;
 
     const base = {
@@ -21,7 +21,7 @@ function crearCentro({ lat = 20.6767, lng = -103.3475, aDomicilio = false, ...da
         descripcion: 'Centro de acopio de prueba'
     };
 
-    if (!aDomicilio) {
+    if (!sinUbicacion) {
         base.direccion = `Calle ${contador}`;
         base.municipio = 'Guadalajara';
         base.ubicacion = { type: 'Point', coordinates: [lng, lat] };

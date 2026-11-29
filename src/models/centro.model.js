@@ -27,7 +27,7 @@ const fotoSchema = new Schema(
     { _id: false }
 );
 
-// direccion, municipio y ubicacion son opcionales: hay centros que operan a domicilio.
+// direccion, municipio y ubicacion son opcionales: hay centros sin lugar físico (p. ej. solo recolección a domicilio).
 const centroSchema = new Schema(
     {
         nombre: {

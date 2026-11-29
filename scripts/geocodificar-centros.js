@@ -18,7 +18,7 @@ async function main() {
 
     for (const centro of CENTROS) {
         if (!centro.direccion) {
-            console.log(`- ${centro.nombre}: a domicilio, se omite`);
+            console.log(`- ${centro.nombre}: sin dirección, se omite`);
             continue;
         }
 

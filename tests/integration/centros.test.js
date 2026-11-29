@@ -48,8 +48,7 @@ describe('GET /api/centros/:id', () => {
             materiales: [{ _id: vidrio._id.toString(), nombre: 'Vidrios' }],
             coordenadas: { lat: 20.6, lng: -103.5 },
             mapsUrl: 'https://www.google.com/maps/search/?api=1&query=20.6,-103.5',
-            foto: null,
-            aDomicilio: false
+            foto: null
         });
         expect(respuesta.body.centro.distanciaKm).toBeUndefined();
     });
@@ -63,8 +62,8 @@ describe('GET /api/centros/:id', () => {
         expect(respuesta.body.centro.distanciaKm).toBe(0);
     });
 
-    it('un centro a domicilio no trae coordenadas ni distancia', async () => {
-        const centro = await crearCentro({ aDomicilio: true });
+    it('un centro sin ubicación trae coordenadas, mapsUrl y distanciaKm en null', async () => {
+        const centro = await crearCentro({ sinUbicacion: true });
 
         const respuesta = await request(app).get(`/api/centros/${centro._id}?lat=20.6&lng=-103.3`);
 
@@ -73,9 +72,9 @@ describe('GET /api/centros/:id', () => {
             direccion: null,
             coordenadas: null,
             mapsUrl: null,
-            distanciaKm: null,
-            aDomicilio: true
+            distanciaKm: null
         });
+        expect(respuesta.body.centro).not.toHaveProperty('aDomicilio');
     });
 
     it('responde 400 con lat sin lng', async () => {
@@ -152,7 +151,7 @@ describe('POST /api/centros', () => {
         expect(respuesta.body.centro.coordenadas).toEqual({ lat: 20.5, lng: -103.2 });
     });
 
-    it('crea un centro a domicilio sin dirección ni ubicación', async () => {
+    it('crea un centro sin dirección ni ubicación', async () => {
         const admin = await crearAdmin();
 
         const respuesta = await request(app)
@@ -162,7 +161,7 @@ describe('POST /api/centros', () => {
 
         expect(respuesta.status).toBe(201);
         expect(geocodificar).not.toHaveBeenCalled();
-        expect(respuesta.body.centro).toMatchObject({ aDomicilio: true, coordenadas: null, direccion: null });
+        expect(respuesta.body.centro).toMatchObject({ coordenadas: null, mapsUrl: null, direccion: null });
 
         const guardado = await Centro.findById(respuesta.body.centro._id).lean();
         expect(guardado.ubicacion).toBeUndefined();
@@ -288,7 +287,7 @@ describe('PATCH /api/centros/:id', () => {
         expect(respuesta.body.centro.coordenadas).toEqual({ lat: 20.7, lng: -103.4 });
     });
 
-    it('quitar la dirección convierte al centro en a domicilio', async () => {
+    it('quitar la dirección también quita la ubicación', async () => {
         const admin = await crearAdmin();
         const centro = await crearCentro();
 
@@ -298,7 +297,7 @@ describe('PATCH /api/centros/:id', () => {
             .send({ direccion: null, municipio: '' });
 
         expect(respuesta.status).toBe(200);
-        expect(respuesta.body.centro).toMatchObject({ aDomicilio: true, direccion: null, municipio: null });
+        expect(respuesta.body.centro).toMatchObject({ direccion: null, municipio: null, coordenadas: null });
         expect(geocodificar).not.toHaveBeenCalled();
 
         const guardado = await Centro.findById(centro._id).lean();
@@ -306,9 +305,9 @@ describe('PATCH /api/centros/:id', () => {
         expect(guardado.direccion).toBeUndefined();
     });
 
-    it('agregar dirección a un centro a domicilio lo geocodifica', async () => {
+    it('agregar dirección a un centro sin ubicación lo geocodifica', async () => {
         const admin = await crearAdmin();
-        const centro = await crearCentro({ aDomicilio: true });
+        const centro = await crearCentro({ sinUbicacion: true });
 
         const respuesta = await request(app)
             .patch(`/api/centros/${centro._id}`)
@@ -316,7 +315,7 @@ describe('PATCH /api/centros/:id', () => {
             .send({ direccion: 'Calle Nueva 1', municipio: 'Tonalá' });
 
         expect(respuesta.status).toBe(200);
-        expect(respuesta.body.centro.aDomicilio).toBe(false);
+        expect(respuesta.body.centro.coordenadas).toEqual({ lat: 20.7, lng: -103.4 });
         expect(geocodificar).toHaveBeenCalledWith('Calle Nueva 1', 'Tonalá');
     });
 

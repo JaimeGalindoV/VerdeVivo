@@ -86,7 +86,7 @@ function redondear1(valor) {
 
 /**
  * Da a un centro el formato público de la API.
- * - origen { lat, lng }: agrega distanciaKm (null si el centro es a domicilio).
+ * - origen { lat, lng }: agrega distanciaKm (null si el centro no tiene ubicación).
  * - distanciaM: distancia ya calculada (p. ej. por $geoNear), tiene prioridad sobre origen.
  * - favoritos: Set de ids de centros favoritos del usuario; agrega esFavorito.
  */
@@ -110,7 +110,6 @@ function formatearCentro(centro, { origen, distanciaM, favoritos } = {}) {
             nombre: material.nombre
         })),
         foto: centro.foto ? centro.foto.url : null,
-        aDomicilio: !coordenadas,
         coordenadas,
         mapsUrl: coordenadas
             ? `https://www.google.com/maps/search/?api=1&query=${coordenadas.lat},${coordenadas.lng}`

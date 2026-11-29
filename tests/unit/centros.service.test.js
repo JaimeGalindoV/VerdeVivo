@@ -56,7 +56,7 @@ describe('formatearCentro', () => {
         expect(centro.mapsUrl).toBe('https://www.google.com/maps/search/?api=1&query=20.67,-103.37');
         expect(centro.materiales).toEqual([{ _id: 'm1', nombre: 'Papel' }]);
         expect(centro.foto).toBeNull();
-        expect(centro.aDomicilio).toBe(false);
+        expect(centro).not.toHaveProperty('aDomicilio');
         expect(centro).not.toHaveProperty('distanciaKm');
         expect(centro).not.toHaveProperty('esFavorito');
     });
@@ -72,11 +72,11 @@ describe('formatearCentro', () => {
         expect(formatearCentro(base, { distanciaM: 1549 }).distanciaKm).toBe(1.5);
     });
 
-    it('un centro a domicilio tiene coordenadas, mapsUrl y distanciaKm en null', () => {
-        const { ubicacion, direccion, ...aDomicilio } = base;
-        const centro = formatearCentro(aDomicilio, { origen: { lat: 20, lng: -103 } });
+    it('un centro sin ubicación tiene coordenadas, mapsUrl y distanciaKm en null', () => {
+        const { ubicacion, direccion, ...sinUbicacion } = base;
+        const centro = formatearCentro(sinUbicacion, { origen: { lat: 20, lng: -103 } });
 
-        expect(centro).toMatchObject({ coordenadas: null, mapsUrl: null, distanciaKm: null, direccion: null, aDomicilio: true });
+        expect(centro).toMatchObject({ coordenadas: null, mapsUrl: null, distanciaKm: null, direccion: null });
     });
 
     it('agrega esFavorito cuando se pasan favoritos', () => {

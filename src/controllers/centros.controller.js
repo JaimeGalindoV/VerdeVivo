@@ -39,7 +39,7 @@ function aplicarCampos(centro, cuerpo) {
 /**
  * Asigna la ubicacion del centro:
  * - lat/lng explícitos: se usan tal cual.
- * - sin dirección: centro a domicilio, sin ubicación.
+ * - sin dirección: el centro queda sin ubicación.
  * - con dirección: se geocodifica (422 si Nominatim no la encuentra).
  */
 async function asignarUbicacion(centro, coordenadas) {

@@ -20,7 +20,7 @@ API REST para la página web de Verde Vivo. Maneja cuatro entidades:
 | Entidad | Descripción |
 |---|---|
 | **Materiales** | Tipos de material reciclable. |
-| **Centros** | Centros de acopio, con los materiales que reciben, su ubicación y una foto. Algunos operan **a domicilio** y no tienen dirección física. |
+| **Centros** | Centros de acopio, con los materiales que reciben, su ubicación y una foto. La dirección es opcional porque hay centros sin lugar físico. |
 | **Reportes** | Avisos de los usuarios cuando la información de un centro es incorrecta (dirección, teléfono, horario, materiales, cerrado u otro). |
 | **Favoritos** | Centros que cada usuario guarda, con una nota opcional. |
 
@@ -276,14 +276,13 @@ Público. Regresa todos los centros ordenados por nombre, con `materiales` pobla
   "horario": null,
   "materiales": [{ "_id": "...", "nombre": "Papel y carton" }],
   "foto": null,
-  "aDomicilio": false,
   "coordenadas": { "lat": 20.673, "lng": -103.3688 },
   "mapsUrl": "https://www.google.com/maps/search/?api=1&query=20.673,-103.3688",
   "distanciaKm": 0.6
 }
 ```
 
-- Un centro **a domicilio** no tiene lugar físico: `aDomicilio: true` y `direccion`, `coordenadas`, `mapsUrl` y `distanciaKm` en `null`.
+- Un centro **sin dirección** no tiene ubicación: `direccion`, `coordenadas`, `mapsUrl` y `distanciaKm` vienen en `null`.
 - `distanciaKm` solo aparece cuando se envían `lat` y `lng`.
 - Los campos opcionales sin valor vienen en `null`.
 
@@ -314,7 +313,7 @@ Solo administrador. Crea un centro.
 |---|---|
 | `nombre` | Obligatorio, máximo 120 caracteres |
 | `descripcion` | Obligatoria, máximo 1000 caracteres |
-| `direccion` | Opcional, máximo 200. Sin dirección el centro es **a domicilio** |
+| `direccion` | Opcional, máximo 200. Sin dirección el centro no tiene ubicación |
 | `municipio` | Opcional, máximo 60 |
 | `telefonos` | Lista de textos, opcional |
 | `web` | Opcional, debe empezar con `http://` o `https://` |
@@ -330,7 +329,7 @@ Responde 201 `{ "centro": { ... } }`. 400 si los datos no son válidos o algún 
 
 Solo administrador. Modifica solo los campos que se envían, con las mismas reglas que al crear.
 
-- Enviar `null` o `""` en un campo opcional lo borra. Quitar la `direccion` convierte al centro en a domicilio y le quita la ubicación.
+- Enviar `null` o `""` en un campo opcional lo borra. Quitar la `direccion` también le quita la ubicación.
 - Solo se vuelve a consultar Nominatim si cambia la `direccion` o el `municipio`.
 
 ```json
