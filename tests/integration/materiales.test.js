@@ -2,8 +2,8 @@ const mongoose = require('mongoose');
 const request = require('supertest');
 const app = require('../../src/app');
 const Material = require('../../src/models/material.model');
-const Centro = require('../../src/models/centro.model');
 const { crearUsuario, crearAdmin, bearer } = require('../helpers/auth');
+const { crearCentro } = require('../helpers/datos');
 
 // El indice unico se crea en segundo plano; hay que esperarlo para probar duplicados.
 beforeAll(() => Material.init());
@@ -201,7 +201,7 @@ describe('DELETE /api/materiales/:id', () => {
     it('responde 409 con los centros que lo reciben', async () => {
         const admin = await crearAdmin();
         const material = await Material.create({ nombre: 'Vidrios' });
-        const centro = await Centro.create({ nombre: 'Recyglass', materiales: [material._id] });
+        const centro = await crearCentro({ nombre: 'Recyglass', materiales: [material._id] });
 
         const respuesta = await request(app)
             .delete(`/api/materiales/${material._id}`)
