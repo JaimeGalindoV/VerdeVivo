@@ -8,7 +8,8 @@ const {
     JWT_SECRET,
     JWT_EXPIRES_IN,
     GOOGLE_CLIENT_ID,
-    ADMIN_EMAILS
+    ADMIN_EMAILS,
+    GEOCODING_USER_AGENT
 } = process.env;
 
 if (!MONGODB_URI && NODE_ENV !== 'test') {
@@ -21,6 +22,10 @@ if (!JWT_SECRET && NODE_ENV !== 'test') {
 
 if (!GOOGLE_CLIENT_ID && NODE_ENV !== 'test') {
     throw new Error('Falta la variable de entorno GOOGLE_CLIENT_ID');
+}
+
+if (!GEOCODING_USER_AGENT && NODE_ENV !== 'test') {
+    throw new Error('Falta la variable de entorno GEOCODING_USER_AGENT');
 }
 
 function separarPorComas(valor) {
@@ -37,7 +42,8 @@ const env = Object.freeze({
     JWT_SECRET,
     JWT_EXPIRES_IN: JWT_EXPIRES_IN || '7d',
     GOOGLE_CLIENT_ID,
-    ADMIN_EMAILS: separarPorComas(ADMIN_EMAILS)
+    ADMIN_EMAILS: separarPorComas(ADMIN_EMAILS),
+    GEOCODING_USER_AGENT: GEOCODING_USER_AGENT || 'VerdeVivo/1.0 (pruebas)'
 });
 
 module.exports = env;
