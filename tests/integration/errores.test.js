@@ -11,8 +11,8 @@ describe('manejo de errores', () => {
         expect(respuesta.body).toEqual({ error: 'Ruta no encontrada' });
     });
 
-    it('GET /api/centros con material invalido responde 400', async () => {
-        const respuesta = await request(app).get('/api/centros?material=abc');
+    it('GET /api/centros con un material invalido en el filtro responde 400', async () => {
+        const respuesta = await request(app).get('/api/centros?materiales=abc');
 
         expect(respuesta.status).toBe(400);
         expect(respuesta.body.error).toBeDefined();

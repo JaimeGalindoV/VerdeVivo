@@ -238,27 +238,34 @@ Si algún centro recibe el material, no se borra y responde 409 con esos centros
 }
 ```
 
-### `GET /api/centros`
+### `GET /api/centros?lat=&lng=&materiales=`
 
-Público. Regresa todos los centros ordenados por nombre, con `materiales` poblado (`{ _id, nombre }`).
+Público. Búsqueda de centros: los ordena del más cercano al más lejano y puede filtrarlos por materiales.
 
-- `?material=<id>` filtra los centros que reciben ese material. Un id inválido responde 400.
+| Parámetro | Descripción |
+|---|---|
+| `lat`, `lng` | Opcionales y juntos: la ubicación del usuario. Sin ellos se usa el centro de Guadalajara (20.6767, -103.3475) y la respuesta lo indica con `origen.predeterminado: true`. |
+| `materiales` | Opcional. Ids de materiales separados por comas (`?materiales=id1,id2,id3`) o con el parámetro repetido (`?materiales=id1&materiales=id2`). Se puede elegir **cualquier cantidad** de materiales y el filtro es **AND**: solo salen los centros que reciben **todos** los materiales elegidos. |
+
+- Los centros sin ubicación (sin dirección) que cumplen el filtro van **al final**, ordenados por nombre, con `distanciaKm`, `coordenadas` y `mapsUrl` en `null`.
+- Un id de material válido que no existe simplemente no da resultados.
+- 400 si llega solo `lat` o solo `lng`, si están fuera de rango o si algún id de material está mal formado.
+
+Ejemplo: `GET /api/centros?lat=20.608&lng=-103.4144&materiales=<idPapel>,<idPlasticos>`
 
 ```json
 {
+  "origen": { "lat": 20.608, "lng": -103.4144, "predeterminado": false },
+  "total": 3,
   "centros": [
-    {
-      "_id": "...",
-      "nombre": "Bred",
-      "direccion": "...",
-      "municipio": "...",
-      "telefonos": ["..."],
-      "web": "...",
-      "materiales": [{ "_id": "...", "nombre": "Ropa y calzado" }]
-    }
+    { "_id": "...", "nombre": "Casa CEM", "distanciaKm": 8.7, "coordenadas": { "lat": 20.673, "lng": -103.3688 }, "...": "..." },
+    { "_id": "...", "nombre": "Recicladora Comercial del Bajío", "distanciaKm": 11.9, "...": "..." },
+    { "_id": "...", "nombre": "Recíclate GDL", "distanciaKm": null, "coordenadas": null, "mapsUrl": null, "...": "..." }
   ]
 }
 ```
+
+Cada centro tiene el [formato de un centro](#formato-de-un-centro), siempre con `distanciaKm`.
 
 ### Formato de un centro
 
