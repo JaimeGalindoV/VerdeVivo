@@ -14,7 +14,7 @@ const {
 const router = express.Router();
 const soloAdmin = [auth, requireRole('admin')];
 
-router.get('/', listar);
+router.get('/', optionalAuth, listar);
 router.get('/:id', validateObjectId('id'), optionalAuth, obtener);
 router.post('/', soloAdmin, crear);
 router.patch('/:id', validateObjectId('id'), soloAdmin, actualizar);

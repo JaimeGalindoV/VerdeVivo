@@ -1,8 +1,15 @@
 const mongoose = require('mongoose');
 const Material = require('../models/material.model');
+const Centro = require('../models/centro.model');
 const HttpError = require('../utils/HttpError');
 
 const RADIO_TIERRA_KM = 6371;
+
+// Origen de la búsqueda cuando el usuario no comparte su ubicación: centro de Guadalajara.
+const ORIGEN_PREDETERMINADO = Object.freeze({ lat: 20.6767, lng: -103.3475 });
+
+const COLLATION_NOMBRE = { locale: 'es', strength: 1 };
+const ES_OBJECT_ID = /^[0-9a-f]{24}$/i;
 
 function aNumero(valor) {
     if (valor === undefined || valor === null || valor === '') {
@@ -129,7 +136,69 @@ function formatearCentro(centro, { origen, distanciaM, favoritos } = {}) {
     return resultado;
 }
 
+/**
+ * Lee el filtro de materiales de la query: "id1,id2,id3" o el parámetro repetido.
+ * Acepta cualquier cantidad de materiales; ignora vacíos y repetidos.
+ * Regresa una lista de ObjectId (vacía si no hay filtro). Lanza 400 si algún id está mal formado.
+ */
+function leerFiltroMateriales(valor) {
+    if (valor === undefined) {
+        return [];
+    }
+
+    const ids = [...new Set(
+        [].concat(valor)
+            .flatMap(parte => String(parte).split(','))
+            .map(id => id.trim())
+            .filter(Boolean)
+    )];
+
+    const malFormados = ids.filter(id => !ES_OBJECT_ID.test(id));
+
+    if (malFormados.length > 0) {
+        throw new HttpError(400, 'Algún material del filtro no es válido', malFormados.map(id => ({ campo: 'materiales', valor: id })));
+    }
+
+    return ids.map(id => new mongoose.Types.ObjectId(id));
+}
+
+/**
+ * Busca centros ordenados del más cercano al más lejano a `origen`.
+ * Con `materiales`, solo regresa los centros que reciben TODOS esos materiales (filtro AND).
+ * Los centros sin ubicación que cumplen el filtro van al final, ordenados por nombre, con distanciaKm null.
+ */
+async function buscarCentros({ origen, materiales = [], favoritos } = {}) {
+    const filtro = materiales.length > 0 ? { materiales: { $all: materiales } } : {};
+
+    const conUbicacion = await Centro.aggregate([
+        {
+            $geoNear: {
+                near: { type: 'Point', coordinates: [origen.lng, origen.lat] },
+                distanceField: 'distanciaM',
+                spherical: true,
+                query: filtro
+            }
+        }
+    ]);
+
+    const sinUbicacion = await Centro.find({ ...filtro, 'ubicacion.coordinates': { $exists: false } })
+        .collation(COLLATION_NOMBRE)
+        .sort({ nombre: 1 })
+        .lean();
+
+    await Centro.populate(conUbicacion, { path: 'materiales', select: 'nombre' });
+    await Centro.populate(sinUbicacion, { path: 'materiales', select: 'nombre' });
+
+    return [
+        ...conUbicacion.map(centro => formatearCentro(centro, { distanciaM: centro.distanciaM, favoritos })),
+        ...sinUbicacion.map(centro => formatearCentro(centro, { origen, favoritos }))
+    ];
+}
+
 module.exports = {
+    ORIGEN_PREDETERMINADO,
+    leerFiltroMateriales,
+    buscarCentros,
     leerCoordenadas,
     validarMateriales,
     aPunto,

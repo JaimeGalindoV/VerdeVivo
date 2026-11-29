@@ -1,4 +1,3 @@
-const mongoose = require('mongoose');
 const Centro = require('../models/centro.model');
 const HttpError = require('../utils/HttpError');
 const { geocodificar } = require('../services/geocoding.service');
@@ -6,7 +5,10 @@ const {
     leerCoordenadas,
     validarMateriales,
     aPunto,
-    formatearCentro
+    formatearCentro,
+    leerFiltroMateriales,
+    buscarCentros,
+    ORIGEN_PREDETERMINADO
 } = require('../services/centros.service');
 
 const CAMPOS_TEXTO = ['nombre', 'descripcion', 'direccion', 'municipio', 'web', 'horario'];
@@ -78,24 +80,19 @@ async function buscarOFallar(id) {
     return centro;
 }
 
-// TODO(tarea 05): reemplazar por la búsqueda por cercanía y filtro AND de materiales.
 async function listar(req, res) {
-    const { material } = req.query;
-    const filtro = {};
+    const coordenadas = leerCoordenadas(req.query);
+    const materiales = leerFiltroMateriales(req.query.materiales);
+    const origen = coordenadas || ORIGEN_PREDETERMINADO;
 
-    if (material !== undefined) {
-        if (!mongoose.Types.ObjectId.isValid(material)) {
-            throw new HttpError(400, 'El identificador no es válido');
-        }
+    // TODO(tarea 06): pasar los favoritos de req.usuario para agregar esFavorito.
+    const centros = await buscarCentros({ origen, materiales });
 
-        filtro.materiales = material;
-    }
-
-    const centros = await Centro.find(filtro)
-        .sort({ nombre: 1 })
-        .populate('materiales', 'nombre');
-
-    res.json({ centros });
+    res.json({
+        origen: { lat: origen.lat, lng: origen.lng, predeterminado: !coordenadas },
+        total: centros.length,
+        centros
+    });
 }
 
 async function obtener(req, res) {
