@@ -20,7 +20,7 @@ API REST para la página web de Verde Vivo. Maneja cuatro entidades:
 | Entidad | Descripción |
 |---|---|
 | **Materiales** | Tipos de material reciclable. |
-| **Centros** | Centros de acopio, con los materiales que reciben, su ubicación y una foto. |
+| **Centros** | Centros de acopio, con los materiales que reciben, su ubicación y una foto. Algunos operan **a domicilio** y no tienen dirección física. |
 | **Reportes** | Avisos de los usuarios cuando la información de un centro es incorrecta (dirección, teléfono, horario, materiales, cerrado u otro). |
 | **Favoritos** | Centros que cada usuario guarda, con una nota opcional. |
 
@@ -38,7 +38,7 @@ El login es con Google. Un usuario es administrador si su correo está en `ADMIN
 ### Servicios externos
 
 - **Google Identity**: inicio de sesión.
-- **Nominatim (OpenStreetMap)**: obtiene las coordenadas de cada centro a partir de su dirección.
+- **Nominatim (OpenStreetMap)**: obtiene automáticamente las coordenadas de cada centro a partir de su dirección.
 - **Cloudinary**: almacena la foto de cada centro.
 
 ## Tecnologías
@@ -75,11 +75,14 @@ src/
   models/           un modelo Mongoose por archivo: <recurso>.model.js
   controllers/      <recurso>.controller.js
   routes/           index.js monta todo bajo /api; <recurso>.routes.js
-  services/         lógica y clientes externos (Google, tokens)
+  services/         lógica y clientes externos (Google, tokens, Nominatim, formato de centros)
   middlewares/      auth, optionalAuth, requireRole, validateObjectId, errorHandler
   utils/HttpError.js
-scripts/seed.js
-tests/setup.js, tests/unit/, tests/integration/
+scripts/
+  seed.js                   carga los datos de ejemplo
+  datos-seed.js             materiales y centros de ejemplo (con coordenadas)
+  geocodificar-centros.js   obtiene con Nominatim las coordenadas de datos-seed.js
+tests/setup.js, tests/helpers/, tests/unit/, tests/integration/
 ```
 
 ## Instalación y ejecución
@@ -98,8 +101,9 @@ tests/setup.js, tests/unit/, tests/integration/
    JWT_EXPIRES_IN=7d
    GOOGLE_CLIENT_ID=xxxxxxxx.apps.googleusercontent.com
    ADMIN_EMAILS=tu-correo@iteso.mx
+   GEOCODING_USER_AGENT=VerdeVivo/1.0 (tu-correo@iteso.mx)
    ```
-   `GEOCODING_USER_AGENT` (Nominatim) y las variables `CLOUDINARY_*` se usarán cuando se agreguen la geocodificación y la foto de los centros.
+   `GEOCODING_USER_AGENT` identifica a la aplicación ante Nominatim, que exige un `User-Agent` con un contacto. Las variables `CLOUDINARY_*` se usarán cuando se agregue la foto de los centros.
 
 3. Tener MongoDB corriendo. Si usas Docker:
    ```
@@ -111,6 +115,7 @@ tests/setup.js, tests/unit/, tests/integration/
    ```
    npm run seed
    ```
+   Las coordenadas ya vienen en `scripts/datos-seed.js`, así que no se consulta Nominatim. Si agregas o cambias centros ahí, `node scripts/geocodificar-centros.js` imprime sus coordenadas para copiarlas.
 
 5. Iniciar el servidor:
    ```
@@ -139,7 +144,9 @@ Toda respuesta de error tiene la forma `{ "error": "mensaje", "detalles": [...] 
 | 403 | La acción requiere ser administrador |
 | 404 | No existe |
 | 409 | Registro duplicado o borrado bloqueado |
+| 422 | No se encontró la dirección de un centro |
 | 500 | Error interno |
+| 502 | Falló un servicio externo (Nominatim) |
 
 ### `GET /api/health`
 
@@ -252,3 +259,86 @@ Público. Regresa todos los centros ordenados por nombre, con `materiales` pobla
   ]
 }
 ```
+
+### Formato de un centro
+
+`GET /api/centros/:id`, `POST` y `PATCH` responden `{ "centro": { ... } }` con este formato:
+
+```json
+{
+  "_id": "...",
+  "nombre": "Casa CEM",
+  "descripcion": "Centro de educación ambiental que recibe papel, cartón, plásticos y vidrio.",
+  "direccion": "Av. Chapultepec #376",
+  "municipio": "Guadalajara",
+  "telefonos": ["33 3615 4499"],
+  "web": "https://casacem.com/",
+  "horario": null,
+  "materiales": [{ "_id": "...", "nombre": "Papel y carton" }],
+  "foto": null,
+  "aDomicilio": false,
+  "coordenadas": { "lat": 20.673, "lng": -103.3688 },
+  "mapsUrl": "https://www.google.com/maps/search/?api=1&query=20.673,-103.3688",
+  "distanciaKm": 0.6
+}
+```
+
+- Un centro **a domicilio** no tiene lugar físico: `aDomicilio: true` y `direccion`, `coordenadas`, `mapsUrl` y `distanciaKm` en `null`.
+- `distanciaKm` solo aparece cuando se envían `lat` y `lng`.
+- Los campos opcionales sin valor vienen en `null`.
+
+### `GET /api/centros/:id?lat=&lng=`
+
+Público. Regresa un centro. Con `lat` y `lng` (opcionales, juntos) agrega `distanciaKm` desde ese punto.
+
+404 si no existe; 400 si el id está mal formado o las coordenadas no son válidas.
+
+### `POST /api/centros`
+
+Solo administrador. Crea un centro.
+
+```json
+{
+  "nombre": "Ecocentro Providencia",
+  "descripcion": "Recibe vidrio y plásticos",
+  "direccion": "Av. Pablo Neruda #1234, Col. Providencia",
+  "municipio": "Guadalajara",
+  "telefonos": ["33 1234 5678"],
+  "web": "https://ecocentro.mx",
+  "horario": "L-V 9:00-17:00",
+  "materiales": ["<idMaterial>", "<idMaterial>"]
+}
+```
+
+| Campo | Reglas |
+|---|---|
+| `nombre` | Obligatorio, máximo 120 caracteres |
+| `descripcion` | Obligatoria, máximo 1000 caracteres |
+| `direccion` | Opcional, máximo 200. Sin dirección el centro es **a domicilio** |
+| `municipio` | Opcional, máximo 60 |
+| `telefonos` | Lista de textos, opcional |
+| `web` | Opcional, debe empezar con `http://` o `https://` |
+| `horario` | Opcional, máximo 200 |
+| `materiales` | Lista de ids de materiales existentes (los repetidos se ignoran) |
+| `lat`, `lng` | Opcionales y juntos. Solo como respaldo si Nominatim no encuentra la dirección |
+
+**Coordenadas:** si el centro tiene `direccion`, el servidor las obtiene con Nominatim (primero con la dirección completa y, si no la encuentra, solo con calle y número). Si se envían `lat` y `lng`, se usan esas y no se consulta Nominatim.
+
+Responde 201 `{ "centro": { ... } }`. 400 si los datos no son válidos o algún material no existe; 422 si no se encontró la dirección; 502 si Nominatim no responde.
+
+### `PATCH /api/centros/:id`
+
+Solo administrador. Modifica solo los campos que se envían, con las mismas reglas que al crear.
+
+- Enviar `null` o `""` en un campo opcional lo borra. Quitar la `direccion` convierte al centro en a domicilio y le quita la ubicación.
+- Solo se vuelve a consultar Nominatim si cambia la `direccion` o el `municipio`.
+
+```json
+{ "horario": "L-S 8:00-14:00", "telefonos": ["33 9876 5432"] }
+```
+
+Responde 200 `{ "centro": { ... } }`. 400, 404, 422 o 502 según el caso.
+
+### `DELETE /api/centros/:id`
+
+Solo administrador. Responde 204 sin cuerpo; 404 si no existe.
