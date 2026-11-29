@@ -1,8 +1,23 @@
 const express = require('express');
-const { listar } = require('../controllers/centros.controller');
+const auth = require('../middlewares/auth');
+const optionalAuth = require('../middlewares/optionalAuth');
+const requireRole = require('../middlewares/requireRole');
+const validateObjectId = require('../middlewares/validateObjectId');
+const {
+    listar,
+    obtener,
+    crear,
+    actualizar,
+    eliminar
+} = require('../controllers/centros.controller');
 
 const router = express.Router();
+const soloAdmin = [auth, requireRole('admin')];
 
 router.get('/', listar);
+router.get('/:id', validateObjectId('id'), optionalAuth, obtener);
+router.post('/', soloAdmin, crear);
+router.patch('/:id', validateObjectId('id'), soloAdmin, actualizar);
+router.delete('/:id', validateObjectId('id'), soloAdmin, eliminar);
 
 module.exports = router;
