@@ -75,7 +75,7 @@ src/
   models/           un modelo Mongoose por archivo: <recurso>.model.js
   controllers/      <recurso>.controller.js
   routes/           index.js monta todo bajo /api; <recurso>.routes.js
-  services/         lógica y clientes externos (Google, tokens, Nominatim, formato de centros)
+  services/         lógica y clientes externos (Google, tokens, Nominatim, centros, favoritos)
   middlewares/      auth, optionalAuth, requireRole, validateObjectId, errorHandler
   utils/HttpError.js
 scripts/
@@ -291,6 +291,7 @@ Cada centro tiene el [formato de un centro](#formato-de-un-centro), siempre con 
 
 - Un centro **sin dirección** no tiene ubicación: `direccion`, `coordenadas`, `mapsUrl` y `distanciaKm` vienen en `null`.
 - `distanciaKm` solo aparece cuando se envían `lat` y `lng`.
+- `esFavorito` (`true`/`false`) solo aparece si la petición lleva un token válido: indica si el centro está en los favoritos de ese usuario. Aplica a la búsqueda y al detalle.
 - Los campos opcionales sin valor vienen en `null`.
 
 ### `GET /api/centros/:id?lat=&lng=`
@@ -347,4 +348,54 @@ Responde 200 `{ "centro": { ... } }`. 400, 404, 422 o 502 según el caso.
 
 ### `DELETE /api/centros/:id`
 
-Solo administrador. Responde 204 sin cuerpo; 404 si no existe.
+Solo administrador. Responde 204 sin cuerpo; 404 si no existe. También borra los favoritos que apuntaban a ese centro.
+
+### Favoritos
+
+Todas las rutas requieren sesión. Cada usuario solo ve y modifica **sus** favoritos: un favorito de otro usuario responde 404, igual que uno que no existe (también para administradores).
+
+Formato de un favorito:
+
+```json
+{
+  "_id": "...",
+  "centro": { "_id": "...", "nombre": "Casa CEM", "direccion": "Av. Chapultepec #376", "municipio": "Guadalajara" },
+  "nota": "Queda cerca del trabajo",
+  "createdAt": "2026-11-30T20:31:25.712Z",
+  "updatedAt": "2026-11-30T20:31:25.712Z"
+}
+```
+
+`nota` es opcional (máximo 200 caracteres) y viene en `null` si no hay.
+
+### `GET /api/favoritos`
+
+Regresa `{ "favoritos": [ ... ] }` del usuario, los más recientes primero.
+
+### `GET /api/favoritos/:id`
+
+Regresa `{ "favorito": { ... } }`. 404 si no existe o es de otro usuario; 400 si el id está mal formado.
+
+### `POST /api/favoritos`
+
+Guarda un centro como favorito.
+
+```json
+{ "centro": "<idCentro>", "nota": "Queda cerca del trabajo" }
+```
+
+Responde 201 `{ "favorito": { ... } }`. 400 si falta `centro`, está mal formado o la nota pasa de 200 caracteres; 404 si el centro no existe; 409 si ese centro ya está en los favoritos del usuario.
+
+### `PATCH /api/favoritos/:id`
+
+Solo se puede cambiar la `nota`; `null` o `""` la borran. El centro no se cambia (para otro centro, se crea otro favorito).
+
+```json
+{ "nota": "Abre los sábados" }
+```
+
+Responde 200 `{ "favorito": { ... } }`. 400 o 404 según el caso.
+
+### `DELETE /api/favoritos/:id`
+
+Responde 204 sin cuerpo; 404 si no existe o es de otro usuario.
