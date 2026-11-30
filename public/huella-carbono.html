@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Conoce y estima tu huella mensual de carbono con factores transparentes para transporte, hogar y alimentación.">
+  <title>Huella de carbono — Verde Vivo</title>
+  <link rel="stylesheet" href="/css/huella-carbono.css">
+  <script src="/js/huella-carbono.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="/huella-carbono.html" aria-label="Verde Vivo, inicio de huella de carbono">
+      <span aria-hidden="true">🌿</span> Verde Vivo
+    </a>
+    <a class="header-link" href="#cuestionario">Ir al cuestionario <span aria-hidden="true">↓</span></a>
+  </header>
+
+  <main>
+    <section class="hero page-width">
+      <p class="eyebrow">🌎 Tu impacto, en perspectiva</p>
+      <h1>Calcula tu huella de carbono</h1>
+      <p class="hero-copy">Explora qué actividades se consideran, revisa las fórmulas y estima las emisiones de un mes. El resultado es orientativo y usa los factores indicados para este proyecto.</p>
+      <a class="button button-primary" href="#cuestionario">Empezar cálculo <span aria-hidden="true">→</span></a>
+    </section>
+
+    <section class="page-width section" id="cuestionario" aria-labelledby="question-title">
+      <div class="section-heading">
+        <p class="eyebrow">01 · Cuestionario</p>
+        <h2 id="question-title">¿Qué actividades forman parte de tu mes?</h2>
+        <p>Completa las cantidades mensuales que conozcas. Puedes dejar en cero lo que no aplique; el resultado se actualiza al cambiar una respuesta.</p>
+      </div>
+
+      <form id="carbon-form">
+        <article class="card category-card">
+          <div class="category-intro">
+            <span class="category-icon" aria-hidden="true">🚗</span>
+            <div>
+              <h3>Transporte</h3>
+              <p>¿Qué vehículos y medios de transporte utilizas, y cuánto los recorres? Trasladarse puede generar emisiones por combustible y distancia.</p>
+            </div>
+          </div>
+          <div class="field-grid">
+            <label class="field">
+              <span>Tipo de vehículo</span>
+              <select id="vehicle-type" name="vehicleType">
+                <option value="normal">Normal</option>
+                <option value="hybrid">Híbrido</option>
+                <option value="electric">Eléctrico</option>
+                <option value="na">N/A</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Combustible</span>
+              <select id="fuel-type" name="fuelType">
+                <option value="gasoline">Gasolina</option>
+                <option value="diesel">Diésel</option>
+                <option value="na">N/A</option>
+              </select>
+              <small id="fuel-hint">Para un vehículo eléctrico o N/A no se calcula emisión de auto.</small>
+            </label>
+            <label class="field">
+              <span>Kilómetros en auto al mes</span>
+              <input id="car-km" name="carKm" type="number" min="0" step="any" value="0" inputmode="decimal">
+            </label>
+            <label class="field">
+              <span>Horas de avión al mes</span>
+              <input id="plane-hours" name="planeHours" type="number" min="0" step="any" value="0" inputmode="decimal">
+            </label>
+            <label class="field">
+              <span>Kilómetros en autobús al mes</span>
+              <input id="bus-km" name="busKm" type="number" min="0" step="any" value="0" inputmode="decimal">
+            </label>
+            <label class="field">
+              <span>Kilómetros en tren al mes</span>
+              <input id="train-km" name="trainKm" type="number" min="0" step="any" value="0" inputmode="decimal">
+            </label>
+          </div>
+        </article>
+
+        <article class="card category-card">
+          <div class="category-intro">
+            <span class="category-icon" aria-hidden="true">🏠</span>
+            <div>
+              <h3>Energía en el hogar</h3>
+              <p>¿Qué focos, electrodomésticos y dispositivos tienes o usas? La iluminación y los aparatos eléctricos también representan consumo de energía.</p>
+            </div>
+          </div>
+          <fieldset class="subgroup">
+            <legend>Focos en casa</legend>
+            <div class="field-grid field-grid-three">
+              <label class="field"><span>Focos LED (cantidad)</span><input id="led-bulbs" type="number" min="0" step="1" value="0" inputmode="numeric"></label>
+              <label class="field"><span>Focos ahorradores (cantidad)</span><input id="efficient-bulbs" type="number" min="0" step="1" value="0" inputmode="numeric"></label>
+              <label class="field"><span>Focos incandescentes (cantidad)</span><input id="incandescent-bulbs" type="number" min="0" step="1" value="0" inputmode="numeric"></label>
+            </div>
+          </fieldset>
+          <fieldset class="subgroup">
+            <legend>Electrodomésticos que tienes</legend>
+            <p class="group-hint">Marca los que tienes; cada aparato seleccionado suma su factor fijo.</p>
+            <div class="check-grid">
+              <label class="check-field"><input type="checkbox" id="refrigerator"><span>Refrigerador</span></label>
+              <label class="check-field"><input type="checkbox" id="dishwasher"><span>Lavavajillas</span></label>
+              <label class="check-field"><input type="checkbox" id="microwave"><span>Microondas</span></label>
+              <label class="check-field"><input type="checkbox" id="washer"><span>Lavadora</span></label>
+              <label class="check-field"><input type="checkbox" id="oven"><span>Horno</span></label>
+              <label class="check-field"><input type="checkbox" id="vacuum"><span>Aspiradora</span></label>
+            </div>
+          </fieldset>
+          <fieldset class="subgroup">
+            <legend>Otros aparatos y uso mensual</legend>
+            <div class="field-grid field-grid-three">
+              <label class="field"><span>Aire acondicionado (horas)</span><input id="ac-hours" type="number" min="0" step="any" value="0" inputmode="decimal"></label>
+              <label class="field"><span>Consolas de videojuegos (cantidad)</span><input id="gaming-devices" type="number" min="0" step="1" value="0" inputmode="numeric"></label>
+              <label class="field"><span>Celulares (cantidad)</span><input id="phones" type="number" min="0" step="1" value="0" inputmode="numeric"></label>
+              <label class="field"><span>Televisiones (cantidad)</span><input id="televisions" type="number" min="0" step="1" value="0" inputmode="numeric"></label>
+              <label class="field"><span>Tablets (cantidad)</span><input id="tablets" type="number" min="0" step="1" value="0" inputmode="numeric"></label>
+              <label class="field"><span>Computadora (horas al mes)</span><input id="computer-hours" type="number" min="0" step="any" value="0" inputmode="decimal"></label>
+            </div>
+          </fieldset>
+        </article>
+
+        <article class="card category-card">
+          <div class="category-intro">
+            <span class="category-icon" aria-hidden="true">🥗</span>
+            <div>
+              <h3>Alimentación</h3>
+              <p>¿Cuánto consumes de estos alimentos en un mes? La producción de distintos alimentos tiene diferentes factores de emisión.</p>
+            </div>
+          </div>
+          <div class="field-grid field-grid-three">
+            <label class="field"><span>Papa (kg al mes)</span><input id="potato" type="number" min="0" step="any" value="0" inputmode="decimal"></label>
+            <label class="field"><span>Leche (litros al mes)</span><input id="milk" type="number" min="0" step="any" value="0" inputmode="decimal"></label>
+            <label class="field"><span>Pescado (kg al mes)</span><input id="fish" type="number" min="0" step="any" value="0" inputmode="decimal"></label>
+            <label class="field"><span>Pollo (kg al mes)</span><input id="chicken" type="number" min="0" step="any" value="0" inputmode="decimal"></label>
+            <label class="field"><span>Cerdo (kg al mes)</span><input id="pork" type="number" min="0" step="any" value="0" inputmode="decimal"></label>
+            <label class="field"><span>Carne de res (kg al mes)</span><input id="beef" type="number" min="0" step="any" value="0" inputmode="decimal"></label>
+          </div>
+        </article>
+
+        <div class="form-actions">
+          <p>Las cantidades negativas o no válidas se toman como cero.</p>
+          <button class="button button-secondary" type="reset">Limpiar respuestas</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="section formula-section" id="formulas" aria-labelledby="formula-title">
+      <div class="page-width">
+        <div class="section-heading">
+          <p class="eyebrow">02 · Las fórmulas</p>
+          <h2 id="formula-title">¿Cómo se calcula cada categoría?</h2>
+          <p>Abre cada panel para ver la operación, un ejemplo resuelto y los factores usados. Todos los factores se expresan como gramos de CO₂ por la unidad indicada.</p>
+        </div>
+
+        <div class="accordion-list">
+          <details class="formula-card" open>
+            <summary><span>🚘 Auto</span><span class="summary-note">Tipo + combustible + km</span></summary>
+            <div class="formula-content">
+              <p><strong>Fórmula:</strong> gramos = factor del combustible × km. Si el auto es híbrido, se multiplica el resultado por 0.66. Auto eléctrico o N/A = 0.</p>
+              <p><strong>Ejemplo:</strong> auto híbrido de gasolina, 100 km: 23 g/km × 100 km = 2,300 g; 2,300 × 0.66 = <strong>1,518 g CO₂</strong>.</p>
+              <div class="table-wrap"><table><thead><tr><th>Factor</th><th>Valor</th><th>Unidad</th><th>Fuente</th></tr></thead><tbody>
+                <tr><td>Gasolina</td><td>23</td><td>g CO₂/km</td><td>Datos del proyecto; referencia original no indicada.</td></tr>
+                <tr><td>Diésel</td><td>26.1</td><td>g CO₂/km</td><td>Datos del proyecto; referencia original no indicada.</td></tr>
+                <tr><td>Combustible N/A</td><td>24.7</td><td>g CO₂/km</td><td>Datos del proyecto; referencia original no indicada.</td></tr>
+                <tr><td>Híbrido</td><td>× 0.66</td><td>multiplicador</td><td>Datos del proyecto (34 % menos); referencia original no indicada.</td></tr>
+              </tbody></table></div>
+              <p class="source-note">El valor N/A de combustible aplica a un auto normal o híbrido; tipo de vehículo Eléctrico o N/A produce cero, tal como se especifica.</p>
+            </div>
+          </details>
+
+          <details class="formula-card">
+            <summary><span>🚌 Otros transportes</span><span class="summary-note">Avión, autobús y tren</span></summary>
+            <div class="formula-content">
+              <p><strong>Fórmulas:</strong> avión = 100,000 × horas; autobús = 520 × km; tren = 56 × km.</p>
+              <p><strong>Ejemplo:</strong> 2 horas de avión: 100,000 × 2 = 200,000 g; 10 km en autobús: 520 × 10 = 5,200 g; 10 km en tren: 56 × 10 = 560 g.</p>
+              <div class="table-wrap"><table><thead><tr><th>Transporte</th><th>Factor</th><th>Unidad</th><th>Fuente</th></tr></thead><tbody>
+                <tr><td>Avión</td><td>100,000</td><td>g CO₂/hora</td><td>Datos del proyecto; referencia original no indicada.</td></tr>
+                <tr><td>Autobús</td><td>520</td><td>g CO₂/km</td><td>Datos del proyecto; referencia original no indicada.</td></tr>
+                <tr><td>Tren</td><td>56</td><td>g CO₂/km</td><td>Datos del proyecto; referencia original no indicada.</td></tr>
+              </tbody></table></div>
+            </div>
+          </details>
+
+          <details class="formula-card">
+            <summary><span>💡 Luz</span><span class="summary-note">Cantidad por tipo de foco</span></summary>
+            <div class="formula-content">
+              <p><strong>Fórmula:</strong> luz = (516.6 × LED) + (1,250 × ahorradores) + (5,166 × incandescentes).</p>
+              <p><strong>Ejemplo:</strong> 2 LED, 1 ahorrador y 1 incandescente: (516.6 × 2) + (1,250 × 1) + (5,166 × 1) = <strong>7,449.2 g CO₂</strong>.</p>
+              <div class="table-wrap"><table><thead><tr><th>Tipo de foco</th><th>Factor</th><th>Unidad</th><th>Fuente</th></tr></thead><tbody>
+                <tr><td>LED</td><td>516.6</td><td>g CO₂/foco</td><td>Datos del proyecto; referencia original no indicada.</td></tr>
+                <tr><td>Ahorrador</td><td>1,250</td><td>g CO₂/foco</td><td>Datos del proyecto; referencia original no indicada.</td></tr>
+                <tr><td>Incandescente</td><td>5,166</td><td>g CO₂/foco</td><td>Datos del proyecto; referencia original no indicada.</td></tr>
+              </tbody></table></div>
+            </div>
+          </details>
+
+          <details class="formula-card">
+            <summary><span>🔌 Electrodomésticos</span><span class="summary-note">Aparatos y uso mensual</span></summary>
+            <div class="formula-content">
+              <p><strong>Fórmula:</strong> suma el factor fijo de cada aparato marcado, más el factor por horas o unidades de los otros aparatos.</p>
+              <p><strong>Ejemplo:</strong> refrigerador + microondas + 2 celulares: 13,416.67 + 697.92 + (7,083.34 × 2) = <strong>28,281.27 g CO₂</strong>.</p>
+              <div class="table-wrap"><table><thead><tr><th>Aparato</th><th>Factor</th><th>Unidad aplicada</th><th>Fuente</th></tr></thead><tbody>
+                <tr><td>Refrigerador</td><td>13,416.67</td><td>g CO₂/aparato</td><td>Datos del proyecto; referencia original no indicada.</td></tr>
+                <tr><td>Lavavajillas</td><td>5,000</td><td>g CO₂/aparato</td><td>Datos del proyecto; referencia original no indicada.</td></tr>
+                <tr><td>Microondas</td><td>697.92</td><td>g CO₂/aparato</td><td>Datos del proyecto; referencia original no indicada.</td></tr>
+                <tr><td>Lavadora</td><td>5,166.67</td><td>g CO₂/aparato</td><td>Datos del proyecto; referencia original no indicada.</td></tr>
+                <tr><td>Horno</td><td>697.92</td><td>g CO₂/aparato</td><td>Datos del proyecto; referencia original no indicada.</td></tr>
+                <tr><td>Aspiradora</td><td>697.92</td><td>g CO₂/aparato</td><td>Datos del proyecto; referencia original no indicada.</td></tr>
+                <tr><td>Aire acondicionado</td><td>0.0120813</td><td>g CO₂/hora de uso</td><td>Datos del proyecto; referencia original no indicada.</td></tr>
+                <tr><td>Videojuegos</td><td>679.92</td><td>g CO₂/consola</td><td>Datos del proyecto; referencia original no indicada.</td></tr>
+                <tr><td>Celulares</td><td>7,083.34</td><td>g CO₂/celular</td><td>Datos del proyecto; referencia original no indicada.</td></tr>
+                <tr><td>Televisión</td><td>5,875</td><td>g CO₂/televisión</td><td>Datos del proyecto; referencia original no indicada.</td></tr>
+                <tr><td>Tablet</td><td>7,083.34</td><td>g CO₂/tablet</td><td>Datos del proyecto; referencia original no indicada.</td></tr>
+                <tr><td>Computadora</td><td>143</td><td>g CO₂/hora de uso</td><td>Datos del proyecto; referencia original no indicada.</td></tr>
+              </tbody></table></div>
+            </div>
+          </details>
+
+          <details class="formula-card">
+            <summary><span>🍽️ Alimentos</span><span class="summary-note">Consumo mensual</span></summary>
+            <div class="formula-content">
+              <p><strong>Fórmula:</strong> suma el consumo de cada alimento multiplicado por su factor.</p>
+              <p><strong>Ejemplo:</strong> 2 kg de papa y 1 kg de pollo: (18.15 × 2) + (1,050 × 1) = <strong>1,086.3 g CO₂</strong>.</p>
+              <div class="table-wrap"><table><thead><tr><th>Alimento</th><th>Factor</th><th>Unidad de consumo</th><th>Fuente</th></tr></thead><tbody>
+                <tr><td>Papa</td><td>18.15</td><td>g CO₂/kg</td><td>Datos del proyecto; referencia original no indicada.</td></tr>
+                <tr><td>Leche</td><td>3,200</td><td>g CO₂/litro</td><td>Datos del proyecto; referencia original no indicada.</td></tr>
+                <tr><td>Pescado</td><td>600</td><td>g CO₂/kg</td><td>Datos del proyecto; referencia original no indicada.</td></tr>
+                <tr><td>Pollo</td><td>1,050</td><td>g CO₂/kg</td><td>Datos del proyecto; referencia original no indicada.</td></tr>
+                <tr><td>Cerdo</td><td>5,878.5</td><td>g CO₂/kg</td><td>Datos del proyecto; referencia original no indicada.</td></tr>
+                <tr><td>Carne de res</td><td>8,850</td><td>g CO₂/kg</td><td>Datos del proyecto; referencia original no indicada.</td></tr>
+              </tbody></table></div>
+              <p class="source-note">Para los alimentos sólidos se toma el consumo en kg; para la leche, en litros. La referencia original de los factores no venía especificada y debe documentarse para validar estas unidades.</p>
+            </div>
+          </details>
+        </div>
+        <p class="method-note"><strong>Nota sobre fuentes y unidades:</strong> los factores numéricos de las tablas son los proporcionados para este proyecto. No se indicó su fuente bibliográfica ni periodo de referencia; las unidades y el cálculo mensual se explicitan aquí como supuestos operativos, no como una validación independiente de esos factores.</p>
+      </div>
+    </section>
+
+    <section class="page-width section result-section" id="resultado" aria-labelledby="result-title" aria-live="polite">
+      <div class="section-heading">
+        <p class="eyebrow">03 · Resultado final</p>
+        <h2 id="result-title">Tu estimación mensual</h2>
+        <p>El cálculo suma cada categoría, convierte gramos a kilogramos y compara el total con 166.7 kg de CO₂ al mes.</p>
+      </div>
+      <div class="result-card">
+        <div class="result-total">
+          <span class="result-label">Huella estimada al mes</span>
+          <strong id="total-kg">0.00 <span>kg CO₂</span></strong>
+          <span id="result-status" class="status-badge">Dentro de lo sostenible</span>
+        </div>
+        <div class="breakdown" aria-label="Desglose de emisiones">
+          <div><span>Avión</span><strong id="plane-total">0 g</strong></div>
+          <div><span>Autobús</span><strong id="bus-total">0 g</strong></div>
+          <div><span>Auto</span><strong id="car-total">0 g</strong></div>
+          <div><span>Tren</span><strong id="train-total">0 g</strong></div>
+          <div><span>Alimentos</span><strong id="food-total">0 g</strong></div>
+          <div><span>Electrodomésticos</span><strong id="appliance-total">0 g</strong></div>
+          <div><span>Luz</span><strong id="light-total">0 g</strong></div>
+        </div>
+        <p id="threshold-message" class="threshold-message">Referencia: 2,000 kg de CO₂ al año ÷ 12 ≈ 166.7 kg al mes por persona.</p>
+      </div>
+      <ol class="steps" aria-label="Pasos del cálculo">
+        <li><span class="step-number">1</span><span><strong>Suma en gramos</strong><small>avión + autobús + auto + tren + alimentos + electrodomésticos + luz</small></span><b id="total-grams">0 g</b></li>
+        <li><span class="step-number">2</span><span><strong>Convierte a kilogramos</strong><small>gramos × 0.001</small></span><b id="converted-kg">0.00 kg</b></li>
+        <li><span class="step-number">3</span><span><strong>Compara con la referencia</strong><small>166.7 kg de CO₂ al mes por persona</small></span><b id="comparison-step">Dentro del límite</b></li>
+      </ol>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Verde Vivo · Estimación educativa de huella de carbono. Los resultados dependen de los factores y unidades indicados.</p>
+    <a href="#cuestionario">Volver al cuestionario ↑</a>
+  </footer>
+</body>
+</html>

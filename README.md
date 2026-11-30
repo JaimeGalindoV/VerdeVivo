@@ -137,6 +137,16 @@ Las rutas que requieren sesión llevan el encabezado `Authorization: Bearer <tok
 
 Toda respuesta de error tiene la forma `{ "error": "mensaje", "detalles": [...] }` (`detalles` solo en validación, duplicado o borrado bloqueado).
 
+### Página de huella de carbono
+
+El servidor también publica la calculadora educativa de huella de carbono y sus recursos estáticos:
+
+- `GET /huella-carbono.html`
+- `GET /css/huella-carbono.css`
+- `GET /js/huella-carbono.js`
+
+La calculadora estima emisiones mensuales de transporte, energía en el hogar y alimentación. Los factores se muestran en la página con las unidades asumidas; sus fuentes bibliográficas y periodo de referencia no fueron proporcionados y deben documentarse para validar la estimación.
+
 | Código | Cuándo |
 |---|---|
 | 400 | Validación o parámetro de id mal formado |
