@@ -1,6 +1,7 @@
 const Centro = require('../models/centro.model');
 const HttpError = require('../utils/HttpError');
 const { geocodificar } = require('../services/geocoding.service');
+const { idsCentrosFavoritos, borrarFavoritosDeCentro } = require('../services/favoritos.service');
 const {
     leerCoordenadas,
     validarMateriales,
@@ -85,8 +86,9 @@ async function listar(req, res) {
     const materiales = leerFiltroMateriales(req.query.materiales);
     const origen = coordenadas || ORIGEN_PREDETERMINADO;
 
-    // TODO(tarea 06): pasar los favoritos de req.usuario para agregar esFavorito.
-    const centros = await buscarCentros({ origen, materiales });
+    // Con sesión, cada centro trae esFavorito; sin sesión, el campo no aparece.
+    const favoritos = await idsCentrosFavoritos(req.usuario);
+    const centros = await buscarCentros({ origen, materiales, favoritos });
 
     res.json({
         origen: { lat: origen.lat, lng: origen.lng, predeterminado: !coordenadas },
@@ -103,8 +105,9 @@ async function obtener(req, res) {
         throw new HttpError(404, 'Centro no encontrado');
     }
 
-    // TODO(tarea 06): pasar los favoritos de req.usuario para agregar esFavorito.
-    res.json({ centro: formatearCentro(centro, { origen: origen || undefined }) });
+    const favoritos = await idsCentrosFavoritos(req.usuario);
+
+    res.json({ centro: formatearCentro(centro, { origen: origen || undefined, favoritos }) });
 }
 
 async function crear(req, res) {
@@ -157,7 +160,7 @@ async function eliminar(req, res) {
     const centro = await buscarOFallar(req.params.id);
 
     await centro.deleteOne();
-    // TODO(tarea 06): borrar en cascada los favoritos del centro.
+    await borrarFavoritosDeCentro(centro._id);
     // TODO(tarea 07): borrar en cascada los reportes del centro.
     // TODO(tarea 08): borrar la foto del centro en Cloudinary.
 
