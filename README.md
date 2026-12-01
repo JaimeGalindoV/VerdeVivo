@@ -176,6 +176,18 @@ Público.
 { "status": "ok" }
 ```
 
+### `GET /api/config`
+
+Público. Devuelve la configuración pública necesaria para inicializar Google Identity Services en el frontend. El identificador de cliente OAuth no es un secreto.
+
+```json
+{ "googleClientId": "xxxxxxxx.apps.googleusercontent.com" }
+```
+
+### Frontend
+
+`GET /` sirve la página principal desde `public/index.html`. Sus estilos, scripts e imágenes también se sirven desde `public/`; el frontend consume la API en el mismo origen. El inicio de sesión usa el identificador público entregado por `GET /api/config`.
+
 ### `POST /api/huella-carbono/calcular`
 
 Público. Es una vista previa del cálculo: no requiere sesión ni guarda respuestas. Las cantidades omitidas se toman como cero; las negativas se toman como cero, igual que en el formulario. Si se omiten, `vehicleType` y `fuelType` usan `normal` y `gasoline`, respectivamente. Los campos numéricos deben ser números finitos, las opciones deben usar los valores indicados y los aparatos deben enviarse como booleanos.

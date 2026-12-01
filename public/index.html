@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Encuentra centros de acopio y descubre cómo separar tus residuos en Guadalajara.">
+<title>Verde Vivo | Reciclaje en Guadalajara</title>
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/config.js" defer></script>
+<script src="assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#contenido">Saltar al contenido</a>
+<div id="inicio"></div>
+<header class="nav">
+<a class="brand" href="#inicio"><span class="brand-icon" data-icon="leaf"></span><span>Verde Vivo<small>GUADALAJARA</small></span></a>
+<nav aria-label="Navegación principal"><a href="#centros">Centros</a><a href="#materiales">Materiales</a><a href="#huella">Mi huella</a><a href="#nosotros">Nosotros</a></nav>
+<button class="login" id="login" type="button"><span data-icon="user"></span><span id="login-label">Iniciar sesión</span></button>
+</header>
+<main id="contenido">
+<section class="hero" aria-roledescription="carrusel" aria-label="Portada de Verde Vivo">
+<div class="hero-slides" aria-hidden="true">
+<div class="hero-slide is-current"></div>
+<div class="hero-slide"></div>
+<div class="hero-slide"></div>
+</div>
+<div class="hero-inner">
+<p class="eyebrow"><span data-icon="pin"></span> ZONA METROPOLITANA DE GUADALAJARA</p>
+<h1 id="hero-title">Dale otra vida<br>a <em>tus residuos.</em></h1>
+<p>Descubre qué puedes reciclar, dónde llevarlo y cómo reducir tu impacto en Guadalajara.</p>
+<div class="actions"><a class="button primary" href="#centros"><span data-icon="pin"></span> Buscar centros</a><a class="button glass" href="#materiales">Explorar materiales</a></div>
+</div>
+<div class="carousel-controls" role="group" aria-label="Controles del carrusel">
+<button class="carousel-arrow" type="button" id="hero-prev" aria-label="Imagen anterior"><span data-icon="chevron"></span></button>
+<button class="carousel-dot" type="button" data-hero-index="0" aria-label="Así se recicla en comunidad" aria-pressed="true"></button>
+<button class="carousel-dot" type="button" data-hero-index="1" aria-label="Materiales separados para reciclar" aria-pressed="false"></button>
+<button class="carousel-dot" type="button" data-hero-index="2" aria-label="Movilidad en bicicleta" aria-pressed="false"></button>
+<button class="carousel-arrow" type="button" id="hero-next" aria-label="Imagen siguiente"><span data-icon="chevron"></span></button>
+</div>
+</section>
+<section class="quick wrap" aria-label="Herramientas de Verde Vivo">
+<a class="quick-card" href="#centros"><span class="tile dark" data-icon="pin"></span><span><strong>Centros de acopio</strong><small>Encuentra dónde llevar tus residuos.</small></span><span class="chevron" data-icon="chevron"></span></a>
+<a class="quick-card" href="#materiales"><span class="tile olive" data-icon="recycle"></span><span><strong>Guía de materiales</strong><small>Aprende a separar antes de salir.</small></span><span class="chevron" data-icon="chevron"></span></a>
+<a class="quick-card" href="#huella"><span class="tile warm" data-icon="foot"></span><span><strong>Huella de carbono</strong><small>Explora el impacto de tus hábitos.</small></span><span class="chevron" data-icon="chevron"></span></a>
+</section>
+<section class="section wrap" id="centros">
+<div class="heading"><div><p class="eyebrow">DIRECTORIO LOCAL</p><h2>Encuentra tu centro de acopio</h2><p>Busca por nombre o municipio y filtra por los materiales que quieres llevar.</p></div><button class="button outline" id="locate"><span data-icon="pin"></span> Usar mi ubicación</button></div>
+<div class="directory">
+<div class="filters"><label class="search"><span data-icon="search"></span><input id="search" type="search" placeholder="Buscar centro o municipio" aria-label="Buscar centro o municipio"></label><div id="filters" class="chips" role="group" aria-label="Filtrar por materiales"></div></div>
+<p id="directory-status" class="meta" role="status"></p>
+<div id="centers" class="grid"></div>
+<button class="button outline more" id="more" hidden>Mostrar más centros</button>
+</div>
+</section>
+<section class="material-section" id="materiales"><div class="wrap section">
+<div class="heading"><div><p class="eyebrow">ANTES DE RECICLAR</p><h2>Separa tus materiales</h2><p>Consulta cómo preparar cada material y encuentra los centros que lo reciben.</p></div></div>
+<div class="material-grid" id="materials"></div>
+</div></section>
+<section class="section wrap" id="huella"><div class="impact">
+<div><p class="eyebrow"><span data-icon="foot"></span> HUELLA DE CARBONO</p><h2>Conoce el impacto<br>de tus hábitos.</h2><p>Explora cómo el transporte, la alimentación y el consumo en casa contribuyen a tu huella.</p><a class="button primary" href="huella-carbono.html">Abrir calculadora</a></div>
+</div></section>
+<section id="nosotros" class="wrap about"><span class="tile dark" data-icon="leaf"></span><div><h2>Nosotros</h2><p>Somos estudiantes del ITESO y creamos Verde Vivo para facilitar el reciclaje y la donación en la Zona Metropolitana de Guadalajara. Reunimos información sobre materiales y centros de acopio para que puedas planear dónde llevar tus residuos.</p></div></section>
+</main>
+<footer><div class="wrap footer"><a class="brand" href="#inicio"><span class="brand-icon" data-icon="leaf"></span><span>Verde Vivo<small>GUADALAJARA</small></span></a><nav aria-label="Enlaces del pie de página"><a href="#centros">Centros</a><a href="#materiales">Materiales</a><a href="#nosotros">Nosotros</a></nav></div>
+<div class="wrap footer-team">
+<ul aria-label="Equipo de Verde Vivo"><li>Lucía Goche</li><li>Brenda Fernández</li><li>Jaime Galindo</li></ul>
+</div></footer>
+<dialog id="dialog" aria-labelledby="dialog-title"><div class="dialog-inner"><button class="close" aria-label="Cerrar"><span data-icon="close"></span></button><div id="dialog-content"></div></div></dialog>
+</body>
+</html>
