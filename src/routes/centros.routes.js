@@ -3,6 +3,7 @@ const auth = require('../middlewares/auth');
 const optionalAuth = require('../middlewares/optionalAuth');
 const requireRole = require('../middlewares/requireRole');
 const validateObjectId = require('../middlewares/validateObjectId');
+const { crear: crearReporte } = require('../controllers/reportes.controller');
 const {
     listar,
     obtener,
@@ -15,6 +16,7 @@ const router = express.Router();
 const soloAdmin = [auth, requireRole('admin')];
 
 router.get('/', optionalAuth, listar);
+router.post('/:id/reportes', validateObjectId('id'), auth, crearReporte);
 router.get('/:id', validateObjectId('id'), optionalAuth, obtener);
 router.post('/', soloAdmin, crear);
 router.patch('/:id', validateObjectId('id'), soloAdmin, actualizar);

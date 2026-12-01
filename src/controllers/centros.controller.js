@@ -1,4 +1,5 @@
 const Centro = require('../models/centro.model');
+const Reporte = require('../models/reporte.model');
 const HttpError = require('../utils/HttpError');
 const { geocodificar } = require('../services/geocoding.service');
 const { idsCentrosFavoritos, borrarFavoritosDeCentro } = require('../services/favoritos.service');
@@ -159,9 +160,9 @@ async function actualizar(req, res) {
 async function eliminar(req, res) {
     const centro = await buscarOFallar(req.params.id);
 
+    await Reporte.deleteMany({ centro: centro._id });
     await centro.deleteOne();
     await borrarFavoritosDeCentro(centro._id);
-    // TODO(tarea 07): borrar en cascada los reportes del centro.
     // TODO(tarea 08): borrar la foto del centro en Cloudinary.
 
     res.status(204).end();
