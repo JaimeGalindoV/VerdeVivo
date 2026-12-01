@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 const request = require('supertest');
 const app = require('../../src/app');
+const Centro = require('../../src/models/centro.model');
 const { crearMaterial, crearCentro } = require('../helpers/datos');
 
 // Puntos sobre la misma latitud, cada vez más al oeste del origen (≈1, 5 y 20 km).
@@ -16,6 +17,8 @@ const nombres = respuesta => respuesta.body.centros.map(centro => centro.nombre)
 async function buscar(query = '') {
     return request(app).get(`/api/centros${query}`);
 }
+
+beforeAll(() => Centro.init());
 
 describe('GET /api/centros (búsqueda)', () => {
     let papel;
