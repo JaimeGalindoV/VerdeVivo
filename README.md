@@ -1,4 +1,3 @@
-# Proyecto_Integrador_Backend
 # Verde Vivo - Backend
  
 ## Datos del proyecto
@@ -7,7 +6,9 @@
 |---|---|
 | **Materia** | TECNOLOGIAS DE DESARROLLO EN EL SERVIDOR |
 | **Profesor** | CAMACHO GIL, FRANCISCO JAVIER |
-| **Integrante** | [Jaime Enrique Galindo Villegas] - Expediente: [745909] |
+| **Integrante** | Ana Lucía Goche López - Expediente: 757998 |
+| **Integrante** | Brenda Liliana Fernández Martínez - Expediente: 758129 |
+| **Integrante** | Jaime Enrique Galindo Villegas - Expediente: 745909 |
 
 ## ¿Qué es Verde Vivo?
 
@@ -45,14 +46,16 @@ El login es con Google. Un usuario es administrador si su correo está en `ADMIN
 - **Nominatim (OpenStreetMap)**: obtiene automáticamente las coordenadas de cada centro a partir de su dirección.
 - **Cloudinary**: almacena las imágenes de las galerías de centros.
 
+La API no implementa sockets ni notificaciones en tiempo real; los cambios se consultan mediante las rutas REST.
+
 ## Tecnologías
 
-- Node.js (CommonJS)
+- Node.js 22 (CommonJS)
 - Express 5
 - MongoDB con Mongoose
 - Jest + supertest + mongodb-memory-server
 - google-auth-library, jsonwebtoken
-- dotenv, cors
+- dotenv, cors, multer, cloudinary
 
 ## Arquitectura
 
@@ -465,9 +468,29 @@ Un error de Cloudinary responde 502. La API conserva el registro para permitir r
 
 ### Reportes
 
-Crear un reporte requiere sesión. Cada usuario puede crear hasta 3 reportes pendientes para el mismo centro dentro de 24 horas; al superar el límite la API responde 429. Un reporte atendido no puede volver a `pendiente`, por lo que su autor no recupera permisos de edición.
+Todas las rutas requieren sesión. Un usuario solo puede consultar, editar o borrar sus reportes; un administrador puede consultar y gestionar los de todos. Para crear un reporte se usa `POST /api/centros/:id/reportes`.
 
-Los listados `GET /api/reportes` (solo administrador) y `GET /api/reportes/mios` aceptan `pagina` (por omisión `1`) y `limite` (por omisión `20`, máximo `100`). La respuesta incluye `reportes` y `paginacion` (`pagina`, `limite`, `total`, `paginas`). Los filtros de estado y centro siguen disponibles en el listado administrativo.
+| Método | Ruta | Acceso | Respuesta |
+|---|---|---|---|
+| POST | `/api/centros/:id/reportes` | Usuario o administrador | 201 `{ reporte }` · 400 · 401 · 404 · 429 |
+| GET | `/api/reportes/mios` | Usuario o administrador | 200 `{ reportes, paginacion }` |
+| GET | `/api/reportes` | Administrador | 200 `{ reportes, paginacion }` · 400 |
+| GET | `/api/reportes/:id` | Autor o administrador | 200 `{ reporte }` · 400 · 404 |
+| PATCH | `/api/reportes/:id` | Autor o administrador | 200 `{ reporte }` · 400 · 404 · 409 |
+| DELETE | `/api/reportes/:id` | Autor o administrador | 204 · 400 · 404 · 409 |
+
+El cuerpo de creación requiere `tipo` y `descripcion`. Los tipos permitidos son `direccion`, `telefono`, `horario`, `materiales`, `cerrado` y `otro`; la descripción admite hasta 1000 caracteres. El usuario y el estado inicial (`pendiente`) se asignan desde el servidor.
+
+```json
+{
+  "tipo": "horario",
+  "descripcion": "El horario publicado ya no está actualizado."
+}
+```
+
+Cada usuario puede crear hasta 3 reportes pendientes para el mismo centro dentro de cualquier periodo de 24 horas; al superar el límite la API responde 429. El autor puede corregir `tipo` y `descripcion` mientras el reporte siga pendiente. Un administrador puede actualizar `estado` (`pendiente`, `resuelto` o `descartado`) y `respuestaAdmin` (máximo 1000 caracteres); un reporte atendido no puede volver a `pendiente`.
+
+Los listados aceptan `pagina` (por omisión `1`) y `limite` (por omisión `20`, máximo `100`). La respuesta incluye `reportes` y `paginacion` (`pagina`, `limite`, `total`, `paginas`). El listado administrativo también acepta `estado` y `centro` como filtros. Reportes ajenos se responden como 404; el autor no puede editar ni borrar reportes atendidos (409).
 
 ### Favoritos
 
