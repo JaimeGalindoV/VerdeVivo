@@ -22,10 +22,13 @@ describe('GET /api/health', () => {
 
         describe('Frontend público', () => {
             it('sirve la página de inicio y sus recursos estáticos', async () => {
-                const [pagina, estilos, script] = await Promise.all([
+                const [pagina, estilos, script, paginaAdmin, estilosAdmin, scriptAdmin] = await Promise.all([
                     request(app).get('/'),
                     request(app).get('/assets/site.css'),
-                    request(app).get('/assets/site.js')
+                    request(app).get('/assets/site.js'),
+                    request(app).get('/admin.html'),
+                    request(app).get('/assets/admin.css'),
+                    request(app).get('/assets/admin.js')
                 ]);
 
                 expect(pagina.status).toBe(200);
@@ -33,6 +36,9 @@ describe('GET /api/health', () => {
                 expect(estilos.status).toBe(200);
                 expect(script.status).toBe(200);
                 expect(script.text).toContain("api('/materiales')");
+                expect(paginaAdmin.status).toBe(200);
+                expect(estilosAdmin.status).toBe(200);
+                expect(scriptAdmin.status).toBe(200);
             });
         });
     });

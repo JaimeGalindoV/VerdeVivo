@@ -46,7 +46,7 @@ El login es con Google. Un usuario es administrador si su correo está en `ADMIN
 - **Nominatim (OpenStreetMap)**: obtiene automáticamente las coordenadas de cada centro a partir de su dirección.
 - **Cloudinary**: almacena las imágenes de las galerías de centros.
 
-La API no implementa sockets ni notificaciones en tiempo real; los cambios se consultan mediante las rutas REST.
+Socket.IO notifica en tiempo real a los administradores conectados cuando se crea un reporte.
 
 ## Tecnologías
 
@@ -54,14 +54,14 @@ La API no implementa sockets ni notificaciones en tiempo real; los cambios se co
 - Express 5
 - MongoDB con Mongoose
 - Jest + supertest + mongodb-memory-server
-- google-auth-library, jsonwebtoken
+- google-auth-library, jsonwebtoken, socket.io
 - dotenv, cors, multer, cloudinary
 
 ## Arquitectura
 
 ```mermaid
 flowchart LR
-    A[Página web / Postman] -->|HTTP| B[src/server.js]
+    A[Página web / Postman] -->|HTTP / Socket.IO| B[src/server.js]
     B --> C[src/app.js]
     C --> D[routes]
     D --> M[middlewares]
@@ -77,7 +77,7 @@ flowchart LR
 ```
 src/
   app.js            Express configurado, sin listen (lo importa supertest)
-  server.js         conecta a Mongo y hace listen en 0.0.0.0:PORT
+  server.js         conecta a Mongo, HTTP y Socket.IO en 0.0.0.0:PORT
   config/           env.js, db.js
   models/           un modelo Mongoose por archivo: <recurso>.model.js
   controllers/      <recurso>.controller.js
@@ -186,7 +186,7 @@ Público. Devuelve la configuración pública necesaria para inicializar Google 
 
 ### Frontend
 
-`GET /` sirve la página principal desde `public/index.html`. Sus estilos, scripts e imágenes también se sirven desde `public/`; el frontend consume la API en el mismo origen. El inicio de sesión usa el identificador público entregado por `GET /api/config`.
+`GET /` sirve la página principal desde `public/index.html`. Sus estilos, scripts e imágenes también se sirven desde `public/`; el frontend consume la API y Socket.IO en el mismo origen. La conexión Socket.IO requiere un JWT válido de un administrador. Al crear un reporte se emite `reporte:creado` sin datos adicionales, y la página principal muestra el aviso solo en sesiones de administrador. El inicio de sesión usa el identificador público entregado por `GET /api/config`. `GET /admin.html` sirve el panel administrativo para gestionar reportes, centros, materiales y galerías; el panel valida el rol de la sesión y la API vuelve a comprobar permisos en cada operación.
 
 ### `POST /api/huella-carbono/calcular`
 

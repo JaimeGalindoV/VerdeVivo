@@ -41,6 +41,8 @@ let directoryAvailable = false;
 let visible = 3;
 let user = null;
 let token = sessionStorage.getItem('verde-vivo-token');
+let adminSocket = null;
+let adminSocketToken = null;
 let origin = {lat: 20.6767, lng: -103.3475};
 let personalOrigin = false;
 let googleScript;
@@ -58,6 +60,27 @@ async function api(path, method = 'GET', data) {
   const json = await response.json();
   if (!response.ok) throw Error(typeof json.error === 'string' ? json.error : json.mensaje || json.message || 'No se pudo completar la operación.');
   return json;
+}
+function syncAdminSocket() {
+  if (user?.rol !== 'admin' || !token || typeof window.io !== 'function') {
+    adminSocket?.disconnect();
+    adminSocket = null;
+    adminSocketToken = null;
+    $('#report-notice').hidden = true;
+    return;
+  }
+
+  if (adminSocket && adminSocketToken === token) return;
+
+  adminSocket?.disconnect();
+  adminSocketToken = token;
+  adminSocket = window.io({auth: {token}});
+  adminSocket.on('reporte:creado', () => {
+    $('#report-notice').hidden = false;
+  });
+  adminSocket.on('connect_error', error => {
+    console.error('No se pudo conectar al aviso de reportes:', error.message);
+  });
 }
 async function loadPublicConfig() {
   if (config.GOOGLE_CLIENT_ID) return;
@@ -189,7 +212,9 @@ function updateAccount() {
 }
 async function openAccount() {
   if (user) {
-    show(`${title('Mi cuenta')}<p>${esc(user.nombre || user.email)}</p><h3>Centros guardados</h3>
+    show(`${title(user.rol === 'admin' ? 'Administración' : 'Mi cuenta')}<p>${esc(user.nombre || user.email)}</p>
+      ${user.rol === 'admin' ? '<a class="button primary" href="admin.html">Abrir panel de administración</a>' : ''}
+      <h3 class="account-subheading">Centros guardados</h3>
       <div id="saved-centers"><p>Cargando favoritos…</p></div>
       <h3 class="account-subheading">Mis reportes</h3>
       <div id="my-reports"><p>Cargando reportes…</p></div>
@@ -199,6 +224,7 @@ async function openAccount() {
       token = null;
       user = null;
       sessionStorage.removeItem('verde-vivo-token');
+      syncAdminSocket();
       centers.forEach(center => { delete center.esFavorito; });
       renderCenters();
       updateAccount();
@@ -266,6 +292,7 @@ async function openAccount() {
         token = session.token;
         user = session.usuario;
         sessionStorage.setItem('verde-vivo-token', token);
+        syncAdminSocket();
         updateAccount();
         if (dialog.open) openAccount();
       } catch (error) {
@@ -366,6 +393,7 @@ loadPublicConfig();
   if (token) {
     try { user = (await api('/auth/me')).usuario; }
     catch { token = null; sessionStorage.removeItem('verde-vivo-token'); }
+    syncAdminSocket();
     updateAccount();
   }
   if (new URLSearchParams(window.location.search).get('login') === '1') {
