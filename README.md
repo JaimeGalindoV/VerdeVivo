@@ -15,7 +15,7 @@ Verde Vivo es una pagina web de educación ambiental que ayuda a las personas a 
 
 ## ¿Qué hace este backend?
 
-API REST para la página web de Verde Vivo. Maneja cinco entidades:
+API REST para la página web de Verde Vivo. Maneja estas entidades y recursos:
 
 | Entidad | Descripción |
 |---|---|
@@ -23,6 +23,7 @@ API REST para la página web de Verde Vivo. Maneja cinco entidades:
 | **Centros** | Centros de acopio, con los materiales que reciben, su ubicación y una foto. La dirección es opcional porque hay centros sin lugar físico. |
 | **Reportes** | Avisos de los usuarios cuando la información de un centro es incorrecta (dirección, teléfono, horario, materiales, cerrado u otro). |
 | **Favoritos** | Centros que cada usuario guarda, con una nota opcional. |
+| **Fotos** | Galería de imágenes asociada a un centro; los archivos se almacenan en Cloudinary. |
 | **Huellas de carbono** | Registros mensuales privados de cada usuario, con respuestas, emisiones por categoría y comparación con su registro anterior. |
 
 ### Permisos
@@ -35,13 +36,14 @@ El login es con Google. Un usuario es administrador si su correo está en `ADMIN
 | Centros | Consultar y buscar | Consultar y buscar | Crear, editar, borrar y subir su foto |
 | Reportes | — | Crear y gestionar los suyos mientras estén pendientes | Ver todos y atenderlos |
 | Favoritos | — | Gestionar los suyos | Gestionar los suyos |
+| Fotos | Consultar | Consultar | Subir, editar y borrar fotos |
 | Huellas de carbono | — | Registrar, consultar, corregir y borrar las propias | Solo gestionar las propias |
 
 ### Servicios externos
 
 - **Google Identity**: inicio de sesión.
 - **Nominatim (OpenStreetMap)**: obtiene automáticamente las coordenadas de cada centro a partir de su dirección.
-- **Cloudinary**: almacena la foto de cada centro.
+- **Cloudinary**: almacena las imágenes de las galerías de centros.
 
 ## Tecnologías
 
@@ -77,7 +79,7 @@ src/
   models/           un modelo Mongoose por archivo: <recurso>.model.js
   controllers/      <recurso>.controller.js
   routes/           index.js monta todo bajo /api; <recurso>.routes.js
-  services/         lógica y clientes externos (Google, tokens, Nominatim, centros, favoritos)
+  services/         lógica y clientes externos (Google, tokens, Nominatim, Cloudinary, centros y huellas)
   middlewares/      auth, optionalAuth, requireRole, validateObjectId, errorHandler
   utils/HttpError.js
 scripts/
@@ -104,8 +106,11 @@ tests/setup.js, tests/helpers/, tests/unit/, tests/integration/
    GOOGLE_CLIENT_ID=xxxxxxxx.apps.googleusercontent.com
    ADMIN_EMAILS=tu-correo@iteso.mx
    GEOCODING_USER_AGENT=VerdeVivo/1.0 (tu-correo@iteso.mx)
+   CLOUDINARY_CLOUD_NAME=tu-cloud-name
+   CLOUDINARY_API_KEY=tu-api-key
+   CLOUDINARY_API_SECRET=tu-api-secret
    ```
-   `GEOCODING_USER_AGENT` identifica a la aplicación ante Nominatim, que exige un `User-Agent` con un contacto. Las variables `CLOUDINARY_*` se usarán cuando se agregue la foto de los centros.
+   `GEOCODING_USER_AGENT` identifica a la aplicación ante Nominatim, que exige un `User-Agent` con un contacto. `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` y `CLOUDINARY_API_SECRET` son necesarias para iniciar el servidor fuera de pruebas y habilitar la galería.
 
 3. Tener MongoDB corriendo. Si usas Docker:
    ```
@@ -131,7 +136,7 @@ tests/setup.js, tests/helpers/, tests/unit/, tests/integration/
 npm test
 ```
 
-Corre con Jest usando `mongodb-memory-server`, así que no necesita una instancia de Mongo local. La primera corrida puede tardar porque descarga el binario de MongoDB. Google se simula en las pruebas.
+Corre con Jest usando `mongodb-memory-server`, así que no necesita una instancia de Mongo local. La primera corrida puede tardar porque descarga el binario de MongoDB. Google, Nominatim y Cloudinary se simulan en las pruebas; la suite no necesita credenciales reales.
 
 ## Endpoints
 
@@ -158,7 +163,7 @@ La calculadora estima emisiones mensuales de transporte, energía en el hogar y 
 | 409 | Registro duplicado o borrado bloqueado |
 | 422 | No se encontró la dirección de un centro |
 | 500 | Error interno |
-| 502 | Falló un servicio externo (Nominatim) |
+| 502 | Falló un servicio externo (Nominatim o Cloudinary) |
 
 ### `GET /api/health`
 
@@ -436,7 +441,27 @@ Responde 200 `{ "centro": { ... } }`. 400, 404, 422 o 502 según el caso.
 
 ### `DELETE /api/centros/:id`
 
-Solo administrador. Responde 204 sin cuerpo; 404 si no existe. También borra los favoritos que apuntaban a ese centro.
+Solo administrador. Responde 204 sin cuerpo; 404 si no existe. También limpia sus fotos, reportes y favoritos.
+
+### Fotos de centros
+
+La lectura es pública; solo administradores pueden subir, editar o borrar. Cada centro puede tener varias fotos y una principal. Los archivos aceptados son JPG, PNG y WebP, con un máximo de 5 MB.
+
+| Método | Ruta | Respuesta |
+|---|---|---|
+| GET | `/api/centros/:id/fotos` | 200 `{ fotos }` |
+| POST | `/api/centros/:id/fotos` | 201 `{ foto }` · 400 · 401 · 403 · 404 · 502 |
+| GET | `/api/fotos/:id` | 200 `{ foto }` · 400 · 404 |
+| PATCH | `/api/fotos/:id` | 200 `{ foto }` · 400 · 401 · 403 · 404 |
+| DELETE | `/api/fotos/:id` | 204 · 400 · 401 · 403 · 404 · 502 |
+
+Para subir una foto se envía `multipart/form-data` con el archivo en `imagen` y, opcionalmente, `descripcion`. `PATCH` permite cambiar `descripcion`, `orden` o elegir otra foto principal. Al borrar la principal, se promueve la siguiente de la galería.
+
+```powershell
+curl.exe -X POST "https://<api>/api/centros/<idCentro>/fotos" -H "Authorization: Bearer <token>" -F "imagen=@foto.jpg" -F "descripcion=Entrada del centro"
+```
+
+Un error de Cloudinary responde 502. La API conserva el registro para permitir reintentar la limpieza si el borrado remoto falla.
 
 ### Favoritos
 
@@ -487,3 +512,16 @@ Responde 200 `{ "favorito": { ... } }`. 400 o 404 según el caso.
 ### `DELETE /api/favoritos/:id`
 
 Responde 204 sin cuerpo; 404 si no existe o es de otro usuario.
+
+## CI y despliegue
+
+El workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) ejecuta `npm ci` y `npm test` en pushes a `main` y pull requests dirigidos a `main`. También guarda en caché el binario de `mongodb-memory-server`.
+
+El archivo [`render.yaml`](./render.yaml) prepara un Web Service en Render con `npm ci`, `npm start` y `/api/health` como health check. Para desplegar:
+
+1. Crea una base MongoDB Atlas y un usuario de base de datos con acceso limitado a esa base.
+2. Conecta el repositorio en Render usando el Blueprint. Configura los valores marcados `sync: false`: `MONGODB_URI`, `JWT_SECRET`, `GOOGLE_CLIENT_ID`, `ADMIN_EMAILS`, `CORS_ORIGIN`, `GEOCODING_USER_AGENT` y las tres variables `CLOUDINARY_*`.
+3. Usa un `JWT_SECRET` aleatorio y configura `CORS_ORIGIN` con el origen exacto del frontend. En Google Identity, autoriza ese origen para el cliente usado por la aplicación.
+4. Cuando Render termine el despliegue, comprueba `https://<servicio>.onrender.com/api/health`.
+
+`npm run seed` borra y vuelve a cargar materiales y centros; úsalo solo al inicializar o si realmente quieres reemplazar esos datos. No lo ejecutes sobre una base de producción con cambios que deban conservarse. La URL pública y las credenciales de producción se agregan después de crear los servicios; no se guardan en este repositorio.
