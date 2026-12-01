@@ -5,6 +5,52 @@ const HttpError = require('../utils/HttpError');
 
 const CAMPOS_AUTOR = ['tipo', 'descripcion'];
 const CAMPOS_ADMIN = ['estado', 'respuestaAdmin'];
+const LIMITE_POR_PAGINA = 20;
+const MAXIMO_POR_PAGINA = 100;
+const MAX_REPORTES_PENDIENTES = 3;
+const VENTANA_REPORTES_MS = 24 * 60 * 60 * 1000;
+
+function leerPaginacion(query) {
+    const pagina = query.pagina === undefined ? 1 : Number(query.pagina);
+    const limite =
+        query.limite === undefined ? LIMITE_POR_PAGINA : Number(query.limite);
+
+    if (
+        !Number.isInteger(pagina) ||
+        pagina < 1 ||
+        !Number.isInteger(limite) ||
+        limite < 1 ||
+        limite > MAXIMO_POR_PAGINA
+    ) {
+        throw new HttpError(
+            400,
+            `La paginación requiere pagina >= 1 y limite entre 1 y ${MAXIMO_POR_PAGINA}`
+        );
+    }
+
+    return { pagina, limite, salto: (pagina - 1) * limite };
+}
+
+async function responderListado(res, consulta, populate, paginacion) {
+    const [reportes, total] = await Promise.all([
+        Reporte.find(consulta)
+            .sort({ createdAt: -1, _id: -1 })
+            .skip(paginacion.salto)
+            .limit(paginacion.limite)
+            .populate(populate),
+        Reporte.countDocuments(consulta)
+    ]);
+
+    res.json({
+        reportes,
+        paginacion: {
+            pagina: paginacion.pagina,
+            limite: paginacion.limite,
+            total,
+            paginas: Math.ceil(total / paginacion.limite)
+        }
+    });
+}
 
 function buscarReporteVisible(id, usuario) {
     const filtro = usuario.rol === 'admin' ? { _id: id } : { _id: id, usuario: usuario._id };
@@ -32,14 +78,17 @@ async function poblarReporte(reporte, esAdmin) {
 }
 
 async function listarMios(req, res) {
-    const reportes = await Reporte.find({ usuario: req.usuario._id })
-        .sort({ createdAt: -1, _id: -1 })
-        .populate('centro', 'nombre');
-
-    res.json({ reportes });
+    const paginacion = leerPaginacion(req.query);
+    await responderListado(
+        res,
+        { usuario: req.usuario._id },
+        { path: 'centro', select: 'nombre' },
+        paginacion
+    );
 }
 
 async function listarTodos(req, res) {
+    const paginacion = leerPaginacion(req.query);
     const filtro = {};
     const { estado, centro } = req.query;
 
@@ -59,13 +108,16 @@ async function listarTodos(req, res) {
         filtro.centro = centro;
     }
 
-    const reportes = await Reporte.find(filtro)
-        .sort({ createdAt: -1, _id: -1 })
-        .populate('centro', 'nombre')
-        .populate('usuario', 'nombre email')
-        .populate('atendidoPor', 'nombre');
-
-    res.json({ reportes });
+    await responderListado(
+        res,
+        filtro,
+        [
+            { path: 'centro', select: 'nombre' },
+            { path: 'usuario', select: 'nombre email' },
+            { path: 'atendidoPor', select: 'nombre' }
+        ],
+        paginacion
+    );
 }
 
 async function crear(req, res) {
@@ -73,6 +125,21 @@ async function crear(req, res) {
 
     if (!(await Centro.exists({ _id: centroId }))) {
         throw new HttpError(404, 'Centro no encontrado');
+    }
+
+    const desde = new Date(Date.now() - VENTANA_REPORTES_MS);
+    const reportesPendientes = await Reporte.countDocuments({
+        usuario: req.usuario._id,
+        centro: centroId,
+        estado: 'pendiente',
+        createdAt: { $gte: desde }
+    });
+
+    if (reportesPendientes >= MAX_REPORTES_PENDIENTES) {
+        throw new HttpError(
+            429,
+            'Solo puedes crear 3 reportes pendientes por centro cada 24 horas'
+        );
     }
 
     const cuerpo = req.body || {};
@@ -105,6 +172,14 @@ async function actualizar(req, res) {
 
     if (!esAdmin && reporte.estado !== 'pendiente') {
         throw new HttpError(409, 'El reporte ya fue atendido');
+    }
+
+    if (
+        esAdmin &&
+        reporte.estado !== 'pendiente' &&
+        cuerpo.estado === 'pendiente'
+    ) {
+        throw new HttpError(409, 'No se puede regresar un reporte atendido a pendiente');
     }
 
     for (const campo of campos) {

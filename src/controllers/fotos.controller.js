@@ -12,6 +12,8 @@ const {
   formatearFoto,
 } = require("../services/fotos.service");
 
+const MAX_FOTOS_POR_CENTRO = 10;
+
 async function buscarCentroOFallar(id) {
   const centro = await Centro.findById(id);
 
@@ -45,16 +47,32 @@ async function limpiarSubida(publicId) {
 
 async function listarDeCentro(req, res) {
   const centro = await buscarCentroOFallar(req.params.id);
-
-  await migrarFotoLegada(centro);
-
   const fotos = await Foto.find({ centro: centro._id, estado: "activa" }).sort({
     orden: 1,
     createdAt: 1,
     _id: 1,
   });
+  const fotosFormateadas = fotos.map(formatearFoto);
 
-  res.json({ fotos: fotos.map(formatearFoto) });
+  if (
+    centro.foto &&
+    centro.foto.url &&
+    centro.foto.publicId &&
+    !fotos.some((foto) => foto.publicId === centro.foto.publicId)
+  ) {
+    fotosFormateadas.unshift({
+      _id: null,
+      centro: centro._id,
+      url: centro.foto.url,
+      descripcion: "",
+      orden: 0,
+      esPrincipal: true,
+      createdAt: centro.createdAt,
+      updatedAt: centro.updatedAt,
+    });
+  }
+
+  res.json({ fotos: fotosFormateadas });
 }
 
 async function crear(req, res) {
@@ -77,6 +95,21 @@ async function crear(req, res) {
     centro: centro._id,
     estado: "activa",
   }).sort({ orden: -1, createdAt: -1 });
+  const fotoLegadaSinMigrar =
+    centro.foto &&
+    centro.foto.publicId &&
+    !(await Foto.exists({
+      centro: centro._id,
+      publicId: centro.foto.publicId,
+    }));
+
+  if (
+    fotosExistentes.length + (fotoLegadaSinMigrar ? 1 : 0) >=
+    MAX_FOTOS_POR_CENTRO
+  ) {
+    throw new HttpError(409, "El centro ya alcanzó el límite de 10 fotos");
+  }
+
   const principal = fotosExistentes.find((foto) => foto.esPrincipal);
   const resultado = await almacenarImagen(req.file.buffer);
   let foto;

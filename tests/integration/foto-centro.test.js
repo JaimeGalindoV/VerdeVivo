@@ -15,6 +15,10 @@ const HttpError = require("../../src/utils/HttpError");
 const { crearUsuario, crearAdmin, bearer } = require("../helpers/auth");
 const { crearCentro } = require("../helpers/datos");
 
+const PNG_VALIDO = Buffer.from([
+  0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+]);
+
 beforeAll(() => Foto.init());
 
 beforeEach(() => {
@@ -39,7 +43,7 @@ async function subirFoto(
   {
     nombre = "foto.png",
     tipo = "image/png",
-    buffer = Buffer.from("imagen"),
+    buffer = PNG_VALIDO,
     descripcion,
   } = {},
 ) {
@@ -196,7 +200,7 @@ describe("Galería de fotos por centro", () => {
       .send({ descripcion: "Sin imagen" });
     const tipoInvalido = await subirFoto(centro, admin, {
       nombre: "notas.txt",
-      tipo: "text/plain",
+      buffer: Buffer.from("no es una imagen"),
     });
     const demasiadoGrande = await subirFoto(centro, admin, {
       buffer: Buffer.alloc(5 * 1024 * 1024 + 1),
@@ -209,6 +213,28 @@ describe("Galería de fotos por centro", () => {
     expect(demasiadoGrande.body.error).toMatch(/5 MB/);
     expect(subirImagen).not.toHaveBeenCalled();
     expect(await Foto.countDocuments()).toBe(0);
+  });
+
+  it("valida el contenido real sin confiar en el mimetype y limita la galería a 10 fotos", async () => {
+    const admin = await crearAdmin();
+    const centro = await crearCentro();
+
+    const imagenConMimeFalso = await subirFoto(centro, admin, {
+      tipo: "image/png",
+      buffer: Buffer.from("no es una imagen"),
+    });
+    expect(imagenConMimeFalso.status).toBe(400);
+
+    for (let indice = 0; indice < 10; indice += 1) {
+      expect((await subirFoto(centro, admin)).status).toBe(201);
+    }
+
+    const excedente = await subirFoto(centro, admin);
+
+    expect(excedente.status).toBe(409);
+    expect(excedente.body.error).toMatch(/límite de 10 fotos/);
+    expect(await Foto.countDocuments({ centro: centro._id })).toBe(10);
+    expect(subirImagen).toHaveBeenCalledTimes(10);
   });
 
   it("compensa una subida si MongoDB no puede crear el registro", async () => {
@@ -281,16 +307,19 @@ describe("Galería de fotos por centro", () => {
     });
 
     const lista = await request(app).get(`/api/centros/${centro._id}/fotos`);
+    const fotosDespuesDeLeer = await Foto.countDocuments({ centro: centro._id });
     const detalle = await request(app).get(`/api/centros/${centro._id}`);
 
     expect(lista.status).toBe(200);
     expect(lista.body.fotos).toMatchObject([
       {
+        _id: null,
         url: "https://imagenes.prueba/antigua.jpg",
         orden: 0,
         esPrincipal: true,
       },
     ]);
+    expect(fotosDespuesDeLeer).toBe(0);
     expect(detalle.body.centro.foto).toBe(
       "https://imagenes.prueba/antigua.jpg",
     );

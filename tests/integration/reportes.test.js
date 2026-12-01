@@ -100,6 +100,57 @@ describe('GET /api/reportes', () => {
         expect(centroInvalido.status).toBe(400);
     });
 
+    it('pagina el listado global y valida los parámetros de paginación', async () => {
+        const admin = await crearAdmin();
+        const centro = await crearCentro();
+        await crearReporte({ centro });
+        await crearReporte({ centro });
+        await crearReporte({ centro });
+
+        const primeraPagina = await request(app)
+            .get('/api/reportes?pagina=1&limite=2')
+            .set('Authorization', bearer(admin));
+        const segundaPagina = await request(app)
+            .get('/api/reportes?pagina=2&limite=2')
+            .set('Authorization', bearer(admin));
+        const limiteInvalido = await request(app)
+            .get('/api/reportes?limite=101')
+            .set('Authorization', bearer(admin));
+
+        expect(primeraPagina.status).toBe(200);
+        expect(primeraPagina.body.reportes).toHaveLength(2);
+        expect(primeraPagina.body.paginacion).toEqual({
+            pagina: 1,
+            limite: 2,
+            total: 3,
+            paginas: 2
+        });
+        expect(segundaPagina.body.reportes).toHaveLength(1);
+        expect(limiteInvalido.status).toBe(400);
+    });
+
+    it('limita a tres reportes pendientes por usuario y centro en 24 horas', async () => {
+        const usuario = await crearUsuario();
+        const otroUsuario = await crearUsuario();
+        const centro = await crearCentro();
+        const crearPorApi = (autor) => request(app)
+            .post(`/api/centros/${centro._id}/reportes`)
+            .set('Authorization', bearer(autor))
+            .send({ tipo: 'otro', descripcion: 'Información incorrecta' });
+
+        const respuestas = [];
+        for (let indice = 0; indice < 3; indice += 1) {
+            respuestas.push(await crearPorApi(usuario));
+        }
+        const excedente = await crearPorApi(usuario);
+        const otroAutor = await crearPorApi(otroUsuario);
+
+        expect(respuestas.map(respuesta => respuesta.status)).toEqual([201, 201, 201]);
+        expect(excedente.status).toBe(429);
+        expect(otroAutor.status).toBe(201);
+        expect(await Reporte.countDocuments({ usuario: usuario._id, centro: centro._id })).toBe(3);
+    });
+
     it('GET /mios solo devuelve los reportes del usuario y en orden reciente', async () => {
         const usuario = await crearUsuario();
         const otroUsuario = await crearUsuario();
@@ -113,6 +164,12 @@ describe('GET /api/reportes', () => {
         expect(respuesta.body.reportes.map(reporte => reporte._id)).toEqual([propio._id.toString()]);
         expect(respuesta.body.reportes[0].centro).toMatchObject({
             nombre: centro.nombre
+        });
+        expect(respuesta.body.paginacion).toEqual({
+            pagina: 1,
+            limite: 20,
+            total: 1,
+            paginas: 1
         });
     });
 });
@@ -162,6 +219,14 @@ describe('GET, PATCH y DELETE /api/reportes/:id', () => {
             atendidoPor: { nombre: admin.nombre }
         });
         expect(String((await Reporte.findById(reporte._id)).atendidoPor)).toBe(String(admin._id));
+
+        const regresion = await request(app)
+            .patch(`/api/reportes/${reporte._id}`)
+            .set('Authorization', bearer(admin))
+            .send({ estado: 'pendiente' });
+
+        expect(regresion.status).toBe(409);
+        expect((await Reporte.findById(reporte._id)).estado).toBe('resuelto');
     });
 
     it('si el admin es autor, conserva permisos de admin y puede borrar un reporte atendido', async () => {

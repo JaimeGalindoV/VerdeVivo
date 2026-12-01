@@ -32,6 +32,7 @@ const reporteSchema = new Schema(
 reporteSchema.index({ usuario: 1 });
 reporteSchema.index({ estado: 1, createdAt: 1 });
 reporteSchema.index({ centro: 1 });
+reporteSchema.index({ usuario: 1, centro: 1, estado: 1, createdAt: 1 });
 
 const Reporte = model('Reporte', reporteSchema);
 Reporte.TIPOS = TIPOS;

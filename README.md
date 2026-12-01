@@ -445,12 +445,12 @@ Solo administrador. Responde 204 sin cuerpo; 404 si no existe. También limpia s
 
 ### Fotos de centros
 
-La lectura es pública; solo administradores pueden subir, editar o borrar. Cada centro puede tener varias fotos y una principal. Los archivos aceptados son JPG, PNG y WebP, con un máximo de 5 MB.
+La lectura es pública; solo administradores pueden subir, editar o borrar. Cada centro puede tener hasta 10 fotos y una principal. Los archivos aceptados son JPG, PNG y WebP, verificados por su contenido real (no por el `mimetype` declarado por el cliente), con un máximo de 5 MB. Listar la galería no modifica la base de datos; una foto heredada que aún no se haya migrado se devuelve como elemento de solo lectura.
 
 | Método | Ruta | Respuesta |
 |---|---|---|
 | GET | `/api/centros/:id/fotos` | 200 `{ fotos }` |
-| POST | `/api/centros/:id/fotos` | 201 `{ foto }` · 400 · 401 · 403 · 404 · 502 |
+| POST | `/api/centros/:id/fotos` | 201 `{ foto }` · 400 · 401 · 403 · 404 · 409 · 502 |
 | GET | `/api/fotos/:id` | 200 `{ foto }` · 400 · 404 |
 | PATCH | `/api/fotos/:id` | 200 `{ foto }` · 400 · 401 · 403 · 404 |
 | DELETE | `/api/fotos/:id` | 204 · 400 · 401 · 403 · 404 · 502 |
@@ -462,6 +462,12 @@ curl.exe -X POST "https://<api>/api/centros/<idCentro>/fotos" -H "Authorization:
 ```
 
 Un error de Cloudinary responde 502. La API conserva el registro para permitir reintentar la limpieza si el borrado remoto falla.
+
+### Reportes
+
+Crear un reporte requiere sesión. Cada usuario puede crear hasta 3 reportes pendientes para el mismo centro dentro de 24 horas; al superar el límite la API responde 429. Un reporte atendido no puede volver a `pendiente`, por lo que su autor no recupera permisos de edición.
+
+Los listados `GET /api/reportes` (solo administrador) y `GET /api/reportes/mios` aceptan `pagina` (por omisión `1`) y `limite` (por omisión `20`, máximo `100`). La respuesta incluye `reportes` y `paginacion` (`pagina`, `limite`, `total`, `paginas`). Los filtros de estado y centro siguen disponibles en el listado administrativo.
 
 ### Favoritos
 

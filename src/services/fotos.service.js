@@ -3,6 +3,8 @@ const Foto = require("../models/foto.model");
 const HttpError = require("../utils/HttpError");
 const { borrarImagen } = require("./storage.service");
 
+const MAX_FOTOS_POR_CENTRO = 10;
+
 async function migrarFotoLegada(centro) {
   const legado = centro.foto;
 
@@ -23,6 +25,11 @@ async function migrarFotoLegada(centro) {
     orden: -1,
     createdAt: -1,
   });
+
+  if (fotos.length >= MAX_FOTOS_POR_CENTRO) {
+    return null;
+  }
+
   const orden = fotos.length ? fotos[0].orden + 1 : 0;
   const yaTienePrincipal = fotos.some((foto) => foto.esPrincipal);
 
@@ -160,6 +167,7 @@ function formatearFoto(foto) {
 }
 
 async function limpiarFotosDeCentro(centro) {
+  const fotoLegada = centro.foto;
   await migrarFotoLegada(centro);
 
   const fotos = await Foto.find({ centro: centro._id }).lean();
@@ -173,6 +181,14 @@ async function limpiarFotosDeCentro(centro) {
   for (const foto of fotos) {
     await borrarImagen(foto.publicId);
     await Foto.deleteOne({ _id: foto._id });
+  }
+
+  if (
+    fotoLegada &&
+    fotoLegada.publicId &&
+    !fotos.some((foto) => foto.publicId === fotoLegada.publicId)
+  ) {
+    await borrarImagen(fotoLegada.publicId);
   }
 }
 
