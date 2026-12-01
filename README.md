@@ -15,7 +15,7 @@ Verde Vivo es una pagina web de educación ambiental que ayuda a las personas a 
 
 ## ¿Qué hace este backend?
 
-API REST para la página web de Verde Vivo. Maneja cuatro entidades:
+API REST para la página web de Verde Vivo. Maneja cinco entidades:
 
 | Entidad | Descripción |
 |---|---|
@@ -23,6 +23,7 @@ API REST para la página web de Verde Vivo. Maneja cuatro entidades:
 | **Centros** | Centros de acopio, con los materiales que reciben, su ubicación y una foto. La dirección es opcional porque hay centros sin lugar físico. |
 | **Reportes** | Avisos de los usuarios cuando la información de un centro es incorrecta (dirección, teléfono, horario, materiales, cerrado u otro). |
 | **Favoritos** | Centros que cada usuario guarda, con una nota opcional. |
+| **Huellas de carbono** | Registros mensuales privados de cada usuario, con respuestas, emisiones por categoría y comparación con su registro anterior. |
 
 ### Permisos
 
@@ -34,6 +35,7 @@ El login es con Google. Un usuario es administrador si su correo está en `ADMIN
 | Centros | Consultar y buscar | Consultar y buscar | Crear, editar, borrar y subir su foto |
 | Reportes | — | Crear y gestionar los suyos mientras estén pendientes | Ver todos y atenderlos |
 | Favoritos | — | Gestionar los suyos | Gestionar los suyos |
+| Huellas de carbono | — | Registrar, consultar, corregir y borrar las propias | Solo gestionar las propias |
 
 ### Servicios externos
 
@@ -165,6 +167,82 @@ Público.
 ```json
 { "status": "ok" }
 ```
+
+### `POST /api/huella-carbono/calcular`
+
+Público. Es una vista previa del cálculo: no requiere sesión ni guarda respuestas. Las cantidades omitidas se toman como cero; las negativas se toman como cero, igual que en el formulario. Si se omiten, `vehicleType` y `fuelType` usan `normal` y `gasoline`, respectivamente. Los campos numéricos deben ser números finitos, las opciones deben usar los valores indicados y los aparatos deben enviarse como booleanos.
+
+```json
+{
+  "vehicleType": "hybrid",
+  "fuelType": "gasoline",
+  "carKm": 100,
+  "planeHours": 2,
+  "refrigerator": true,
+  "potato": 2,
+  "chicken": 1
+}
+```
+
+Campos opcionales: `vehicleType` (`normal`, `hybrid`, `electric`, `na`), `fuelType` (`gasoline`, `diesel`, `na`), `carKm`, `planeHours`, `busKm`, `trainKm`, `ledBulbs`, `efficientBulbs`, `incandescentBulbs`, `refrigerator`, `dishwasher`, `microwave`, `washer`, `oven`, `vacuum`, `acHours`, `gamingDevices`, `phones`, `televisions`, `tablets`, `computerHours`, `potato`, `milk`, `fish`, `chicken`, `pork` y `beef`.
+
+Responde 200 con las emisiones por categoría en gramos, el total en gramos y kilogramos, el indicador frente a la referencia de 166.7 kg y el exceso en kilogramos:
+
+```json
+{
+  "periodo": "mensual",
+  "unidad": "g CO2",
+  "categorias": {
+    "avion": 200000,
+    "autobus": 0,
+    "auto": 1518,
+    "tren": 0,
+    "alimentacion": 1086.3,
+    "electrodomesticos": 13416.67,
+    "luz": 0
+  },
+  "totalGramos": 216020.97,
+  "totalKg": 216.02,
+  "referenciaKg": 166.7,
+  "sobreReferencia": true,
+  "excesoKg": 49.32
+}
+```
+
+400 si el cuerpo o alguno de sus valores no es válido. Se conservan los factores educativos descritos en la página; sus fuentes deben documentarse para validar la estimación.
+
+### Huellas mensuales (`/api/huellas`)
+
+Todas estas rutas requieren sesión con `Authorization: Bearer <token>`. Cada persona, incluido un administrador, solo puede consultar y modificar sus propios registros. Las respuestas no exponen el identificador del usuario.
+
+| Método | Ruta | Respuesta |
+|---|---|---|
+| GET | `/api/huellas` | 200 `{ huellas }`, historial propio de más reciente a más antiguo |
+| POST | `/api/huellas` | 201 `{ huella }` · 400 · 401 · 409 si ya registró ese mes |
+| GET | `/api/huellas/:id` | 200 `{ huella }` · 400 · 401 · 404 |
+| PATCH | `/api/huellas/:id` | 200 `{ huella }` · 400 · 401 · 404 |
+| DELETE | `/api/huellas/:id` | 204 · 400 · 401 · 404 |
+
+`POST /api/huellas` recibe las mismas respuestas de actividades que la vista previa y, opcionalmente, `anio` y `mes`. Se deben enviar juntos; si se omiten, se registra el mes actual en UTC. Solo se permite un registro por usuario y mes. El cuerpo mínimo es:
+
+```json
+{
+  "anio": 2026,
+  "mes": 11,
+  "vehicleType": "hybrid",
+  "fuelType": "gasoline",
+  "carKm": 100,
+  "planeHours": 2,
+  "refrigerator": true
+}
+```
+
+La respuesta contiene el periodo, las respuestas normalizadas, las emisiones por categoría, el total en gramos y kilogramos, y estos campos de seguimiento:
+
+- `comparacion`: `null` si no existe un registro anterior; en otro caso incluye el periodo del último registro previo, su total, la diferencia en kg, el porcentaje de cambio y `tendencia` (`aumento`, `disminucion` o `sin_cambio`). Si hubo meses sin registro, compara contra el registro cronológicamente anterior.
+- `consejos`: lista de sugerencias educativas ligada a las categorías que aumentaron; solo se entrega cuando el total sube. Si no había emisiones previas para calcular un porcentaje, `porcentajeCambio` es `null`.
+
+`GET /api/huellas` reconstruye las comparaciones al consultar el historial, por lo que las comparaciones siguen correctas si se corrige o elimina un registro. `PATCH` acepta respuestas parciales y vuelve a calcular el mismo periodo; no permite cambiar el mes ni el usuario. Enviar una propiedad `usuario` nunca cambia la propiedad del registro. Un intento de crear un segundo registro del mismo mes responde 409; distintos usuarios sí pueden registrar el mismo mes.
 
 ### `POST /api/auth/google`
 

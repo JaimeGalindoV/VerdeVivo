@@ -5,6 +5,8 @@ const authRoutes = require("./auth.routes");
 const favoritosRoutes = require("./favoritos.routes");
 const reportesRoutes = require("./reportes.routes");
 const fotosRoutes = require("./fotos.routes");
+const huellaCarbonoRoutes = require("./huella-carbono.routes");
+const huellasRoutes = require("./huellas.routes");
 
 const router = express.Router();
 
@@ -18,5 +20,7 @@ router.use("/auth", authRoutes);
 router.use("/favoritos", favoritosRoutes);
 router.use("/reportes", reportesRoutes);
 router.use("/fotos", fotosRoutes);
+router.use("/huella-carbono", huellaCarbonoRoutes);
+router.use("/huellas", huellasRoutes);
 
 module.exports = router;
