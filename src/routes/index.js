@@ -7,11 +7,16 @@ const reportesRoutes = require("./reportes.routes");
 const fotosRoutes = require("./fotos.routes");
 const huellaCarbonoRoutes = require("./huella-carbono.routes");
 const huellasRoutes = require("./huellas.routes");
+const env = require("../config/env");
 
 const router = express.Router();
 
 router.get("/health", (req, res) => {
   res.json({ status: "ok" });
+});
+
+router.get("/config", (req, res) => {
+  res.json({ googleClientId: env.GOOGLE_CLIENT_ID || "" });
 });
 
 router.use("/materiales", materialesRoutes);

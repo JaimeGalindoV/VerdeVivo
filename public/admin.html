@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Panel de administración de Verde Vivo.">
+  <title>Administración | Verde Vivo</title>
+  <link rel="stylesheet" href="assets/admin.css">
+  <script src="assets/admin.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#contenido">Saltar al contenido</a>
+  <header class="topbar">
+    <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">VV</span><span>Verde Vivo<small>ADMINISTRACIÓN</small></span></a>
+    <div class="top-actions">
+      <span id="admin-name" class="admin-name">Verificando acceso…</span>
+      <a class="button secondary" href="index.html">Volver al sitio</a>
+      <button class="button secondary" id="logout" type="button">Cerrar sesión</button>
+    </div>
+  </header>
+  <main id="contenido" class="layout">
+    <section class="intro">
+      <p class="eyebrow">GESTIÓN DEL DIRECTORIO</p>
+      <h1>Panel de administración</h1>
+      <p>Administra reportes, centros de acopio, materiales y sus galerías.</p>
+    </section>
+    <p id="page-status" class="notice" role="status">Comprobando permisos…</p>
+    <nav class="tabs" aria-label="Secciones de administración">
+      <button type="button" class="tab is-active" data-tab="reports">Reportes</button>
+      <button type="button" class="tab" data-tab="centers">Centros</button>
+      <button type="button" class="tab" data-tab="materials">Materiales</button>
+      <button type="button" class="tab" data-tab="photos">Fotos</button>
+    </nav>
+
+    <section class="panel" id="reports-panel" data-panel="reports">
+      <div class="section-heading"><div><p class="eyebrow">ATENCIÓN A LA COMUNIDAD</p><h2>Reportes</h2></div>
+        <label>Estado<select id="report-filter"><option value="">Todos</option><option value="pendiente">Pendientes</option><option value="resuelto">Resueltos</option><option value="descartado">Descartados</option></select></label>
+      </div>
+      <div id="reports-list" class="stack"><p class="empty">Cargando reportes…</p></div>
+      <div class="pagination"><button class="button secondary" id="reports-prev" type="button">Anterior</button><span id="reports-page" aria-live="polite"></span><button class="button secondary" id="reports-next" type="button">Siguiente</button></div>
+    </section>
+
+    <section class="panel" id="centers-panel" data-panel="centers" hidden>
+      <div class="section-heading"><div><p class="eyebrow">DIRECTORIO LOCAL</p><h2>Centros de acopio</h2></div></div>
+      <form id="center-form" class="form-card">
+        <h3 id="center-form-title">Agregar centro</h3>
+        <input type="hidden" name="id">
+        <div class="form-grid">
+          <label>Nombre<input name="nombre" required maxlength="120"></label>
+          <label>Municipio<input name="municipio" maxlength="60"></label>
+          <label class="wide">Descripción<textarea name="descripcion" required maxlength="1000" rows="3"></textarea></label>
+          <label class="wide">Dirección<input name="direccion" maxlength="200"></label>
+          <label>Teléfonos <small>separa con comas</small><input name="telefonos"></label>
+          <label>Sitio web<input name="web" type="url" placeholder="https://"></label>
+          <label>Horario<input name="horario" maxlength="200"></label>
+          <label>Latitud<input name="lat" type="number" step="any" min="-90" max="90"></label>
+          <label>Longitud<input name="lng" type="number" step="any" min="-180" max="180"></label>
+          <fieldset class="wide"><legend>Materiales que recibe</legend><div id="center-material-options" class="check-list"></div></fieldset>
+        </div>
+        <div class="form-actions"><button class="button primary" type="submit">Guardar centro</button><button class="button secondary" id="center-cancel" type="button" hidden>Cancelar edición</button></div>
+        <p class="form-status" id="center-status" role="status"></p>
+      </form>
+      <div class="section-heading compact"><h3>Centros registrados</h3><button class="button secondary" id="centers-refresh" type="button">Actualizar</button></div>
+      <div id="centers-list" class="stack"><p class="empty">Cargando centros…</p></div>
+    </section>
+
+    <section class="panel" id="materials-panel" data-panel="materials" hidden>
+      <div class="section-heading"><div><p class="eyebrow">CATÁLOGO</p><h2>Materiales</h2></div></div>
+      <form id="material-form" class="form-card">
+        <h3 id="material-form-title">Agregar material</h3>
+        <input type="hidden" name="id">
+        <div class="form-grid">
+          <label>Nombre<input name="nombre" required maxlength="60"></label>
+          <label class="wide">Descripción<textarea name="descripcion" maxlength="500" rows="3"></textarea></label>
+        </div>
+        <div class="form-actions"><button class="button primary" type="submit">Guardar material</button><button class="button secondary" id="material-cancel" type="button" hidden>Cancelar edición</button></div>
+        <p class="form-status" id="material-status" role="status"></p>
+      </form>
+      <div id="materials-list" class="stack"><p class="empty">Cargando materiales…</p></div>
+    </section>
+
+    <section class="panel" id="photos-panel" data-panel="photos" hidden>
+      <div class="section-heading"><div><p class="eyebrow">GALERÍA</p><h2>Fotos de centros</h2></div></div>
+      <label class="photo-center-select">Centro<select id="photo-center"><option value="">Selecciona un centro</option></select></label>
+      <form id="photo-form" class="form-card" hidden>
+        <h3>Agregar foto</h3>
+        <div class="form-grid">
+          <label>Imagen<input name="imagen" type="file" accept="image/jpeg,image/png,image/webp" required></label>
+          <label>Descripción<input name="descripcion" maxlength="300"></label>
+        </div>
+        <button class="button primary" type="submit">Subir foto</button>
+        <p class="form-status" id="photo-status" role="status"></p>
+      </form>
+      <div id="photos-list" class="photo-grid"><p class="empty">Selecciona un centro para consultar su galería.</p></div>
+    </section>
+  </main>
+</body>
+</html>

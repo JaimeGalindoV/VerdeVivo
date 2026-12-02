@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 const Reporte = require('../models/reporte.model');
 const Centro = require('../models/centro.model');
 const HttpError = require('../utils/HttpError');
+const { emitirReporteCreado } = require('../services/socket.service');
 
 const CAMPOS_AUTOR = ['tipo', 'descripcion'];
 const CAMPOS_ADMIN = ['estado', 'respuestaAdmin'];
@@ -150,6 +151,7 @@ async function crear(req, res) {
         descripcion: cuerpo.descripcion
     });
 
+    emitirReporteCreado();
     await poblarReporte(reporte, false);
 
     res.status(201).json({ reporte });
