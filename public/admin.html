@@ -6,6 +6,8 @@
   <meta name="description" content="Panel de administración de Verde Vivo.">
   <title>Administración | Verde Vivo</title>
   <link rel="stylesheet" href="assets/admin.css">
+  <script src="/socket.io/socket.io.js" defer></script>
+  <script src="assets/realtime.js" defer></script>
   <script src="assets/admin.js" defer></script>
 </head>
 <body>
@@ -25,6 +27,11 @@
       <p>Administra reportes, centros de acopio, materiales y sus galerías.</p>
     </section>
     <p id="page-status" class="notice" role="status">Comprobando permisos…</p>
+    <p id="socket-status" class="notice" role="status">Avisos en tiempo real desconectados.</p>
+    <div id="report-notice" class="report-notice" role="status" aria-live="polite" hidden>
+      <a href="#reports-panel">Nuevo reporte recibido · Ver reportes</a>
+      <button id="report-notice-close" class="button secondary" type="button">Cerrar</button>
+    </div>
     <nav class="tabs" aria-label="Secciones de administración">
       <button type="button" class="tab is-active" data-tab="reports">Reportes</button>
       <button type="button" class="tab" data-tab="centers">Centros</button>

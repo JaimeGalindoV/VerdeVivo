@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="assets/site.css">
 <script src="assets/config.js" defer></script>
 <script src="/socket.io/socket.io.js" defer></script>
+<script src="assets/realtime.js" defer></script>
 <script src="assets/site.js" defer></script>
 </head>
 <body>
@@ -18,7 +19,11 @@
 <nav aria-label="Navegación principal"><a href="#centros">Centros</a><a href="#materiales">Materiales</a><a href="#huella">Mi huella</a><a href="#nosotros">Nosotros</a></nav>
 <button class="login" id="login" type="button"><span data-icon="user"></span><span id="login-label">Iniciar sesión</span></button>
 </header>
-<p id="report-notice" class="report-notice" role="status" aria-live="polite" hidden>Nuevo reporte recibido</p>
+<div id="report-notice" class="report-notice" role="status" aria-live="polite" hidden>
+  <span id="report-notice-message">Nuevo reporte recibido</span>
+  <a id="report-notice-link" href="admin.html">Abrir administración</a>
+  <button id="report-notice-close" type="button" aria-label="Cerrar aviso">Cerrar</button>
+</div>
 <main id="contenido">
 <section class="hero" aria-roledescription="carrusel" aria-label="Portada de Verde Vivo">
 <div class="hero-slides" aria-hidden="true">

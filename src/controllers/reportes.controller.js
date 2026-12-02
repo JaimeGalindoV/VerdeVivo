@@ -1,14 +1,18 @@
 const mongoose = require('mongoose');
 const Reporte = require('../models/reporte.model');
 const Centro = require('../models/centro.model');
+const ReporteCuota = require('../models/reporte-cuota.model');
 const HttpError = require('../utils/HttpError');
-const { emitirReporteCreado } = require('../services/socket.service');
+const {
+    emitirReporteCreado,
+    emitirReporteActualizado
+} = require('../services/socket.service');
 
 const CAMPOS_AUTOR = ['tipo', 'descripcion'];
 const CAMPOS_ADMIN = ['estado', 'respuestaAdmin'];
 const LIMITE_POR_PAGINA = 20;
 const MAXIMO_POR_PAGINA = 100;
-const MAX_REPORTES_PENDIENTES = 3;
+const MAX_REPORTES_POR_VENTANA = 3;
 const VENTANA_REPORTES_MS = 24 * 60 * 60 * 1000;
 
 function leerPaginacion(query) {
@@ -121,6 +125,70 @@ async function listarTodos(req, res) {
     );
 }
 
+async function reservarCupoReporte(usuarioId, centroId) {
+    const ahora = new Date();
+    const desde = new Date(ahora.getTime() - VENTANA_REPORTES_MS);
+    const reportesAnteriores = await Reporte.find({
+        usuario: usuarioId,
+        centro: centroId,
+        createdAt: { $gte: desde }
+    }).sort({ createdAt: 1, _id: 1 }).limit(MAX_REPORTES_POR_VENTANA).select('_id createdAt').lean();
+
+    for (let espacio = 0; espacio < reportesAnteriores.length; espacio += 1) {
+        try {
+            await ReporteCuota.create({
+                usuario: usuarioId,
+                centro: centroId,
+                espacio,
+                reservadoEn: reportesAnteriores[espacio].createdAt,
+                reporte: reportesAnteriores[espacio]._id
+            });
+        } catch (error) {
+            if (error.code !== 11000) throw error;
+        }
+    }
+
+    for (let espacio = 0; espacio < MAX_REPORTES_POR_VENTANA; espacio += 1) {
+        const vencido = await ReporteCuota.findOneAndUpdate(
+            {
+                usuario: usuarioId,
+                centro: centroId,
+                espacio,
+                reservadoEn: { $lte: desde }
+            },
+            {
+                $set: { reservadoEn: ahora },
+                $unset: { reporte: 1 }
+            },
+            { new: true }
+        );
+        if (vencido) return vencido;
+
+        try {
+            return await ReporteCuota.create({
+                usuario: usuarioId,
+                centro: centroId,
+                espacio,
+                reservadoEn: ahora
+            });
+        } catch (error) {
+            if (error.code !== 11000) throw error;
+        }
+    }
+
+    throw new HttpError(
+        429,
+        'Solo puedes crear 3 reportes por centro cada 24 horas'
+    );
+}
+
+async function liberarCupoReporte(reserva) {
+    await ReporteCuota.deleteOne({
+        _id: reserva._id,
+        reservadoEn: reserva.reservadoEn
+    });
+}
+
 async function crear(req, res) {
     const centroId = req.params.id;
 
@@ -128,31 +196,24 @@ async function crear(req, res) {
         throw new HttpError(404, 'Centro no encontrado');
     }
 
-    const desde = new Date(Date.now() - VENTANA_REPORTES_MS);
-    const reportesPendientes = await Reporte.countDocuments({
-        usuario: req.usuario._id,
-        centro: centroId,
-        estado: 'pendiente',
-        createdAt: { $gte: desde }
-    });
+    const cuerpo = req.body || {};
+    const reserva = await reservarCupoReporte(req.usuario._id, centroId);
+    let reporte;
 
-    if (reportesPendientes >= MAX_REPORTES_PENDIENTES) {
-        throw new HttpError(
-            429,
-            'Solo puedes crear 3 reportes pendientes por centro cada 24 horas'
-        );
+    try {
+        reporte = await Reporte.create({
+            centro: centroId,
+            usuario: req.usuario._id,
+            tipo: cuerpo.tipo,
+            descripcion: cuerpo.descripcion
+        });
+    } catch (error) {
+        await liberarCupoReporte(reserva);
+        throw error;
     }
 
-    const cuerpo = req.body || {};
-    const reporte = await Reporte.create({
-        centro: centroId,
-        usuario: req.usuario._id,
-        tipo: cuerpo.tipo,
-        descripcion: cuerpo.descripcion
-    });
-
-    emitirReporteCreado();
     await poblarReporte(reporte, false);
+    await emitirReporteCreado();
 
     res.status(201).json({ reporte });
 }
@@ -196,6 +257,10 @@ async function actualizar(req, res) {
 
     await reporte.save();
     await poblarReporte(reporte, esAdmin);
+
+    if (esAdmin && CAMPOS_ADMIN.some(campo => cuerpo[campo] !== undefined)) {
+        emitirReporteActualizado(reporte.usuario._id || reporte.usuario, reporte);
+    }
 
     res.json({ reporte });
 }

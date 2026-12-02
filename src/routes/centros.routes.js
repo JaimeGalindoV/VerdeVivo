@@ -22,7 +22,7 @@ const soloAdmin = [auth, requireRole("admin")];
 
 router.get("/", optionalAuth, listar);
 router.post("/:id/reportes", validateObjectId("id"), auth, crearReporte);
-router.get("/:id/fotos", validateObjectId("id"), listarFotos);
+router.get("/:id/fotos", validateObjectId("id"), optionalAuth, listarFotos);
 router.post(
   "/:id/fotos",
   validateObjectId("id"),

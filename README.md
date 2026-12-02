@@ -46,7 +46,7 @@ El login es con Google. Un usuario es administrador si su correo está en `ADMIN
 - **Nominatim (OpenStreetMap)**: obtiene automáticamente las coordenadas de cada centro a partir de su dirección.
 - **Cloudinary**: almacena las imágenes de las galerías de centros.
 
-Socket.IO notifica en tiempo real a los administradores conectados cuando se crea un reporte.
+Socket.IO notifica a los administradores cuando llega un reporte y al autor cuando un administrador cambia su estado. Las sesiones autenticadas se validan con el mismo JWT que usa la API.
 
 ## Tecnologías
 
@@ -54,7 +54,7 @@ Socket.IO notifica en tiempo real a los administradores conectados cuando se cre
 - Express 5
 - MongoDB con Mongoose
 - Jest + supertest + mongodb-memory-server
-- google-auth-library, jsonwebtoken, socket.io
+- google-auth-library, jsonwebtoken, socket.io, socket.io-client
 - dotenv, cors, multer, cloudinary
 
 ## Arquitectura
@@ -79,10 +79,10 @@ src/
   app.js            Express configurado, sin listen (lo importa supertest)
   server.js         conecta a Mongo, HTTP y Socket.IO en 0.0.0.0:PORT
   config/           env.js, db.js
-  models/           un modelo Mongoose por archivo: <recurso>.model.js
+  models/           un modelo Mongoose por archivo: <recurso>.model.js, incluidas las reservas de cupo
   controllers/      <recurso>.controller.js
   routes/           index.js monta todo bajo /api; <recurso>.routes.js
-  services/         lógica y clientes externos (Google, tokens, Nominatim, Cloudinary, centros y huellas)
+  services/         lógica y clientes externos (Google, tokens, Socket.IO, Nominatim, Cloudinary, centros y huellas)
   middlewares/      auth, optionalAuth, requireRole, validateObjectId, errorHandler
   utils/HttpError.js
 scripts/
@@ -113,6 +113,7 @@ tests/setup.js, tests/helpers/, tests/unit/, tests/integration/
    CLOUDINARY_API_KEY=tu-api-key
    CLOUDINARY_API_SECRET=tu-api-secret
    ```
+   En producción, `CORS_ORIGIN` es obligatorio y debe contener el/los origen(es) completos permitidos, separados por comas. En desarrollo local puede quedar vacío.
    `GEOCODING_USER_AGENT` identifica a la aplicación ante Nominatim, que exige un `User-Agent` con un contacto. `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` y `CLOUDINARY_API_SECRET` son necesarias para iniciar el servidor fuera de pruebas y habilitar la galería.
 
 3. Tener MongoDB corriendo. Si usas Docker:
@@ -186,7 +187,11 @@ Público. Devuelve la configuración pública necesaria para inicializar Google 
 
 ### Frontend
 
-`GET /` sirve la página principal desde `public/index.html`. Sus estilos, scripts e imágenes también se sirven desde `public/`; el frontend consume la API y Socket.IO en el mismo origen. La conexión Socket.IO requiere un JWT válido de un administrador. Al crear un reporte se emite `reporte:creado` sin datos adicionales, y la página principal muestra el aviso solo en sesiones de administrador. El inicio de sesión usa el identificador público entregado por `GET /api/config`. `GET /admin.html` sirve el panel administrativo para gestionar reportes, centros, materiales y galerías; el panel valida el rol de la sesión y la API vuelve a comprobar permisos en cada operación.
+`GET /` sirve la página principal desde `public/index.html`. Sus estilos, scripts e imágenes también se sirven desde `public/`; el frontend consume la API y Socket.IO en el mismo origen. Las conexiones Socket.IO requieren un JWT válido; el servidor asigna las sesiones de administradores a un canal privado y comprueba su rol de nuevo antes de cada aviso de reporte nuevo. `reporte:creado` no lleva datos y `reporte:actualizado` envía el identificador, estado y respuesta del reporte solo al autor. La página principal muestra a los administradores un aviso temporal con enlace a `admin.html`; el panel también escucha el evento y vuelve a cargar la lista. En “Mis reportes”, el autor ve los cambios mientras tenga abierta su cuenta. El inicio de sesión usa el identificador público entregado por `GET /api/config`. `GET /admin.html` sirve el panel administrativo; la API vuelve a comprobar permisos en cada operación.
+
+El límite de reportes es de tres por usuario y centro en cualquier ventana móvil de 24 horas, incluso si los reportes anteriores ya fueron atendidos. Las reservas únicas en MongoDB hacen atómica la comprobación ante solicitudes concurrentes.
+
+La galería reserva de forma atómica uno de sus diez espacios antes de subir la imagen. Si una subida queda abandonada en estado `subiendo`, el espacio se libera al superar 30 minutos. Las fotos en `eliminando` se conservan para reintentar la limpieza desde el panel, pero liberan su espacio de galería. La primera consulta de la galería migra la foto heredada del centro a un registro editable.
 
 ### `POST /api/huella-carbono/calcular`
 
