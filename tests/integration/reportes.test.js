@@ -129,8 +129,9 @@ describe('GET /api/reportes', () => {
         expect(limiteInvalido.status).toBe(400);
     });
 
-    it('limita a tres reportes pendientes por usuario y centro en 24 horas', async () => {
+    it('limita a tres reportes por usuario y centro incluso después de atenderlos', async () => {
         const usuario = await crearUsuario();
+        const admin = await crearAdmin();
         const otroUsuario = await crearUsuario();
         const centro = await crearCentro();
         const crearPorApi = (autor) => request(app)
@@ -138,15 +139,27 @@ describe('GET /api/reportes', () => {
             .set('Authorization', bearer(autor))
             .send({ tipo: 'otro', descripcion: 'Información incorrecta' });
 
-        const respuestas = [];
-        for (let indice = 0; indice < 3; indice += 1) {
-            respuestas.push(await crearPorApi(usuario));
+        const respuestas = await Promise.all([
+            crearPorApi(usuario),
+            crearPorApi(usuario),
+            crearPorApi(usuario),
+            crearPorApi(usuario)
+        ]);
+        const creados = respuestas.filter(respuesta => respuesta.status === 201);
+        const excedente = respuestas.find(respuesta => respuesta.status === 429);
+
+        for (const respuesta of creados) {
+            await request(app)
+                .patch(`/api/reportes/${respuesta.body.reporte._id}`)
+                .set('Authorization', bearer(admin))
+                .send({ estado: 'resuelto' });
         }
-        const excedente = await crearPorApi(usuario);
+        const excedenteTrasResolver = await crearPorApi(usuario);
         const otroAutor = await crearPorApi(otroUsuario);
 
-        expect(respuestas.map(respuesta => respuesta.status)).toEqual([201, 201, 201]);
+        expect(creados).toHaveLength(3);
         expect(excedente.status).toBe(429);
+        expect(excedenteTrasResolver.status).toBe(429);
         expect(otroAutor.status).toBe(201);
         expect(await Reporte.countDocuments({ usuario: usuario._id, centro: centro._id })).toBe(3);
     });

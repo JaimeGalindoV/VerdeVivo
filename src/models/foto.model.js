@@ -22,7 +22,12 @@ const fotoSchema = new Schema(
       },
     },
     esPrincipal: { type: Boolean, default: false },
-    estado: { type: String, enum: ["activa", "eliminando"], default: "activa" },
+    estado: {
+      type: String,
+      enum: ["subiendo", "activa", "eliminando"],
+      default: "activa",
+    },
+    cupo: { type: Number, min: 0, max: 9 },
   },
   { timestamps: true },
 );
@@ -31,6 +36,10 @@ fotoSchema.index({ centro: 1, orden: 1, createdAt: 1 });
 fotoSchema.index(
   { centro: 1, esPrincipal: 1 },
   { unique: true, partialFilterExpression: { esPrincipal: true } },
+);
+fotoSchema.index(
+  { centro: 1, cupo: 1 },
+  { unique: true, partialFilterExpression: { cupo: { $type: "number" } } },
 );
 
 module.exports = model("Foto", fotoSchema);

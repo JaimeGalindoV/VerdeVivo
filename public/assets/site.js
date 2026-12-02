@@ -41,8 +41,13 @@ let directoryAvailable = false;
 let visible = 3;
 let user = null;
 let token = sessionStorage.getItem('verde-vivo-token');
-let adminSocket = null;
-let adminSocketToken = null;
+let userSocket = null;
+let userSocketToken = null;
+const reportNotice = window.VerdeVivoRealtime.crearAviso(
+  $('#report-notice'),
+  $('#report-notice-close'),
+  8000
+);
 let origin = {lat: 20.6767, lng: -103.3475};
 let personalOrigin = false;
 let googleScript;
@@ -61,26 +66,101 @@ async function api(path, method = 'GET', data) {
   if (!response.ok) throw Error(typeof json.error === 'string' ? json.error : json.mensaje || json.message || 'No se pudo completar la operación.');
   return json;
 }
-function syncAdminSocket() {
-  if (user?.rol !== 'admin' || !token || typeof window.io !== 'function') {
-    adminSocket?.disconnect();
-    adminSocket = null;
-    adminSocketToken = null;
-    $('#report-notice').hidden = true;
+function hideReportNotice() {
+  reportNotice.hide();
+}
+function showReportNotice(message = 'Nuevo reporte recibido', isError = false) {
+  $('#report-notice-message').textContent = message;
+  $('#report-notice-link').hidden = isError || user?.rol !== 'admin';
+  $('#report-notice-close').hidden = !isError && user?.rol !== 'admin';
+  reportNotice.mostrar();
+}
+function syncUserSocket() {
+  if (!user || !token || typeof window.io !== 'function') {
+    userSocket?.disconnect();
+    userSocket = null;
+    userSocketToken = null;
+    hideReportNotice();
     return;
   }
 
-  if (adminSocket && adminSocketToken === token) return;
+  if (userSocket && userSocketToken === token) return;
 
-  adminSocket?.disconnect();
-  adminSocketToken = token;
-  adminSocket = window.io({auth: {token}});
-  adminSocket.on('reporte:creado', () => {
-    $('#report-notice').hidden = false;
+  userSocket?.disconnect();
+  userSocketToken = token;
+  userSocket = window.io({auth: {token, adminOnly: user.rol === 'admin'}});
+  window.VerdeVivoRealtime.escucharReportes(userSocket, {
+    creado: () => {
+      if (user?.rol === 'admin') showReportNotice();
+    },
+    actualizado: async () => {
+    const reportTarget = $('#my-reports');
+    if (dialog.open && reportTarget) {
+      await loadMyReports(reportTarget);
+      if ($('#dialog-status')) status('El estado de uno de tus reportes cambió.');
+    }
+    }
   });
-  adminSocket.on('connect_error', error => {
-    console.error('No se pudo conectar al aviso de reportes:', error.message);
+  userSocket.on('connect_error', error => {
+    if (/administrador/i.test(error.message) && user?.rol === 'admin') {
+      userSocket.disconnect();
+      userSocket = null;
+      userSocketToken = null;
+      api('/auth/me').then(({usuario: actual}) => {
+        user = actual;
+        updateAccount();
+        syncUserSocket();
+      }).catch(() => {
+        showReportNotice('Tu cuenta ya no tiene permisos de administración.', true);
+      });
+      return;
+    }
+    if (/token|usuario ya no existe/i.test(error.message)) {
+      token = null;
+      user = null;
+      sessionStorage.removeItem('verde-vivo-token');
+      updateAccount();
+      showReportNotice('Tu sesión venció. Inicia sesión nuevamente.', true);
+      userSocket.disconnect();
+      userSocket = null;
+      userSocketToken = null;
+      return;
+    }
+    if (user?.rol === 'admin') {
+      showReportNotice('Avisos desconectados; intentando reconectar…', true);
+    }
   });
+  userSocket.on('disconnect', reason => {
+    if (reason !== 'io server disconnect' || !token) return;
+
+    userSocket = null;
+    userSocketToken = null;
+    api('/auth/me').then(({usuario: actual}) => {
+      user = actual;
+      syncUserSocket();
+    }).catch(() => {
+      token = null;
+      user = null;
+      sessionStorage.removeItem('verde-vivo-token');
+      updateAccount();
+      showReportNotice('Tu sesión venció. Inicia sesión nuevamente.', true);
+    });
+  });
+}
+async function loadMyReports(target) {
+  try {
+    const {reportes, paginacion} = await api('/reportes/mios?pagina=1&limite=10');
+    target.innerHTML = reportes.map(item =>
+      `<article class="account-report"><strong>${esc(item.centro?.nombre || 'Centro')}</strong>
+        <span class="report-status">${esc(item.estado)}</span><p>${esc(item.descripcion)}</p>
+        ${item.respuestaAdmin ? `<p><strong>Respuesta:</strong> ${esc(item.respuestaAdmin)}</p>` : ''}</article>`
+    ).join('') || '<p>Aún no has enviado reportes.</p>';
+    if (paginacion.total > reportes.length) {
+      target.insertAdjacentHTML('beforeend', `<p class="meta">Mostrando ${reportes.length} de ${paginacion.total} reportes.</p>`);
+    }
+  } catch (error) {
+    target.textContent = error.message;
+  }
 }
 async function loadPublicConfig() {
   if (config.GOOGLE_CLIENT_ID) return;
@@ -224,7 +304,7 @@ async function openAccount() {
       token = null;
       user = null;
       sessionStorage.removeItem('verde-vivo-token');
-      syncAdminSocket();
+      syncUserSocket();
       centers.forEach(center => { delete center.esFavorito; });
       renderCenters();
       updateAccount();
@@ -232,10 +312,7 @@ async function openAccount() {
     };
     const savedTarget = $('#saved-centers');
     const reportsTarget = $('#my-reports');
-    const [favoritosResultado, reportesResultado] = await Promise.allSettled([
-      api('/favoritos'),
-      api('/reportes/mios?pagina=1&limite=10')
-    ]);
+    const [favoritosResultado] = await Promise.allSettled([api('/favoritos')]);
 
     if (favoritosResultado.status === 'fulfilled') {
       const favoritos = favoritosResultado.value.favoritos.filter(item => item.centro);
@@ -252,18 +329,7 @@ async function openAccount() {
       savedTarget.textContent = favoritosResultado.reason.message;
     }
 
-    if (reportesResultado.status === 'fulfilled') {
-      const reportes = reportesResultado.value.reportes;
-      reportsTarget.innerHTML = reportes.map(item =>
-        `<article class="account-report"><strong>${esc(item.centro?.nombre || 'Centro')}</strong>
-          <span class="report-status">${esc(item.estado)}</span><p>${esc(item.descripcion)}</p></article>`
-      ).join('') || '<p>Aún no has enviado reportes.</p>';
-      if (reportesResultado.value.paginacion.total > reportes.length) {
-        reportsTarget.insertAdjacentHTML('beforeend', `<p class="meta">Mostrando ${reportes.length} de ${reportesResultado.value.paginacion.total} reportes.</p>`);
-      }
-    } else {
-      reportsTarget.textContent = reportesResultado.reason.message;
-    }
+    await loadMyReports(reportsTarget);
     return;
   }
   show(`${title('Iniciar sesión')}<p>Accede a tu cuenta para guardar centros de acopio y reportar cambios en sus datos.</p>
@@ -292,7 +358,7 @@ async function openAccount() {
         token = session.token;
         user = session.usuario;
         sessionStorage.setItem('verde-vivo-token', token);
-        syncAdminSocket();
+        syncUserSocket();
         updateAccount();
         if (dialog.open) openAccount();
       } catch (error) {
@@ -306,6 +372,7 @@ async function openAccount() {
 }
 $('#login').onclick = openAccount;
 $('.close').onclick = () => dialog.close();
+$('#report-notice-close').onclick = hideReportNotice;
 $('#search').oninput = () => { visible = 3; renderCenters(); };
 $('#more').onclick = () => { visible += 6; renderCenters(); };
 $('#filters').onclick = event => {
@@ -393,7 +460,7 @@ loadPublicConfig();
   if (token) {
     try { user = (await api('/auth/me')).usuario; }
     catch { token = null; sessionStorage.removeItem('verde-vivo-token'); }
-    syncAdminSocket();
+    syncUserSocket();
     updateAccount();
   }
   if (new URLSearchParams(window.location.search).get('login') === '1') {

@@ -215,6 +215,20 @@ describe("Galería de fotos por centro", () => {
     expect(await Foto.countDocuments()).toBe(0);
   });
 
+  it("rechaza descripciones de más de 500 caracteres antes de llamar a Cloudinary", async () => {
+    const admin = await crearAdmin();
+    const centro = await crearCentro();
+
+    const respuesta = await subirFoto(centro, admin, {
+      descripcion: "x".repeat(501),
+    });
+
+    expect(respuesta.status).toBe(400);
+    expect(respuesta.body.error).toMatch(/500 caracteres/);
+    expect(subirImagen).not.toHaveBeenCalled();
+    expect(await Foto.countDocuments()).toBe(0);
+  });
+
   it("valida el contenido real sin confiar en el mimetype y limita la galería a 10 fotos", async () => {
     const admin = await crearAdmin();
     const centro = await crearCentro();
@@ -237,11 +251,34 @@ describe("Galería de fotos por centro", () => {
     expect(subirImagen).toHaveBeenCalledTimes(10);
   });
 
+  it("reserva atómicamente el último cupo ante varias subidas simultáneas", async () => {
+    const admin = await crearAdmin();
+    const centro = await crearCentro();
+
+    for (let indice = 0; indice < 9; indice += 1) {
+      expect((await subirFoto(centro, admin)).status).toBe(201);
+    }
+
+    const respuestas = await Promise.all([
+      subirFoto(centro, admin),
+      subirFoto(centro, admin),
+      subirFoto(centro, admin),
+    ]);
+
+    expect(respuestas.map((respuesta) => respuesta.status).sort()).toEqual([
+      201,
+      409,
+      409,
+    ]);
+    expect(await Foto.countDocuments({ centro: centro._id, estado: "activa" })).toBe(10);
+    expect(subirImagen).toHaveBeenCalledTimes(10);
+  });
+
   it("compensa una subida si MongoDB no puede crear el registro", async () => {
     const admin = await crearAdmin();
     const centro = await crearCentro();
     const crearFotoEnMongo = jest
-      .spyOn(Foto, "create")
+      .spyOn(Foto, "findOneAndUpdate")
       .mockRejectedValueOnce(new Error("Mongo no disponible"));
 
     const respuesta = await subirFoto(centro, admin);
@@ -313,13 +350,13 @@ describe("Galería de fotos por centro", () => {
     expect(lista.status).toBe(200);
     expect(lista.body.fotos).toMatchObject([
       {
-        _id: null,
         url: "https://imagenes.prueba/antigua.jpg",
         orden: 0,
         esPrincipal: true,
       },
     ]);
-    expect(fotosDespuesDeLeer).toBe(0);
+    expect(lista.body.fotos[0]._id).toBeTruthy();
+    expect(fotosDespuesDeLeer).toBe(1);
     expect(detalle.body.centro.foto).toBe(
       "https://imagenes.prueba/antigua.jpg",
     );
@@ -330,6 +367,44 @@ describe("Galería de fotos por centro", () => {
 
     expect(borrado.status).toBe(204);
     expect(borrarImagen).toHaveBeenCalledWith("legacy/centro");
+  });
+
+  it("muestra y permite reintentar una foto que quedó en estado eliminando", async () => {
+    const admin = await crearAdmin();
+    const centro = await crearCentro();
+    const creada = await subirFoto(centro, admin);
+    await Foto.updateOne(
+      { _id: creada.body.foto._id },
+      {
+        $set: { estado: "eliminando", esPrincipal: false },
+        $unset: { cupo: 1 },
+      },
+    );
+    await Centro.updateOne(
+      { _id: centro._id },
+      { $unset: { foto: 1 } },
+    );
+
+    const listaAdmin = await request(app)
+      .get(`/api/centros/${centro._id}/fotos`)
+      .set("Authorization", bearer(admin));
+    const listaPublica = await request(app).get(`/api/centros/${centro._id}/fotos`);
+
+    expect(listaAdmin.body.fotos[0]).toMatchObject({
+      _id: creada.body.foto._id,
+      estado: "eliminando",
+    });
+    expect(listaPublica.body.fotos).toHaveLength(0);
+
+    const nuevaFoto = await subirFoto(centro, admin);
+    expect(nuevaFoto.status).toBe(201);
+
+    const reintento = await request(app)
+      .delete(`/api/fotos/${creada.body.foto._id}`)
+      .set("Authorization", bearer(admin));
+
+    expect(reintento.status).toBe(204);
+    expect(await Foto.findById(creada.body.foto._id)).toBeNull();
   });
 
   it("al borrar un centro limpia fotos, Favoritos y Reportes, y permite reintentar si Cloudinary falla", async () => {

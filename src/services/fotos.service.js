@@ -4,6 +4,7 @@ const HttpError = require("../utils/HttpError");
 const { borrarImagen } = require("./storage.service");
 
 const MAX_FOTOS_POR_CENTRO = 10;
+const ANTIGUEDAD_RESERVA_MS = 30 * 60 * 1000;
 
 async function migrarFotoLegada(centro) {
   const legado = centro.foto;
@@ -26,15 +27,11 @@ async function migrarFotoLegada(centro) {
     createdAt: -1,
   });
 
-  if (fotos.length >= MAX_FOTOS_POR_CENTRO) {
-    return null;
-  }
-
   const orden = fotos.length ? fotos[0].orden + 1 : 0;
   const yaTienePrincipal = fotos.some((foto) => foto.esPrincipal);
 
   try {
-    return await Foto.create({
+    const migrada = await Foto.create({
       centro: centro._id,
       url: legado.url,
       publicId: legado.publicId,
@@ -42,6 +39,13 @@ async function migrarFotoLegada(centro) {
       orden,
       esPrincipal: !yaTienePrincipal,
     });
+
+    const principal = migrada.esPrincipal
+      ? migrada
+      : fotos.find((foto) => foto.esPrincipal);
+    if (principal) await sincronizarFotoCentro(centro._id, principal);
+
+    return migrada;
   } catch (error) {
     if (error.code === 11000) {
       return Foto.findOne({ centro: centro._id, publicId: legado.publicId });
@@ -49,6 +53,73 @@ async function migrarFotoLegada(centro) {
 
     throw error;
   }
+}
+
+async function asegurarEspaciosFotos(centroId) {
+  await Foto.updateMany(
+    { centro: centroId, estado: "eliminando", cupo: { $exists: true } },
+    { $unset: { cupo: 1 } },
+  );
+  const fotos = await Foto.find({
+    centro: centroId,
+    estado: "activa",
+    cupo: { $exists: false },
+  }).sort({ createdAt: 1, _id: 1 });
+  const usadas = new Set(
+    (await Foto.find({ centro: centroId, cupo: { $exists: true } })
+      .select("cupo")
+      .lean()).map((foto) => foto.cupo),
+  );
+
+  for (const foto of fotos) {
+    let cupo;
+    for (let indice = 0; indice < MAX_FOTOS_POR_CENTRO; indice += 1) {
+      if (!usadas.has(indice)) {
+        cupo = indice;
+        usadas.add(indice);
+        break;
+      }
+    }
+    if (cupo === undefined) break;
+
+    try {
+      const resultado = await Foto.updateOne(
+        { _id: foto._id, estado: "activa", cupo: { $exists: false } },
+        { $set: { cupo } },
+      );
+      if (resultado.modifiedCount === 0) usadas.delete(cupo);
+    } catch (error) {
+      if (error.code !== 11000) throw error;
+      usadas.delete(cupo);
+    }
+  }
+}
+
+async function reservarFoto(centroId, datos) {
+  await Foto.deleteMany({
+    centro: centroId,
+    estado: "subiendo",
+    createdAt: { $lte: new Date(Date.now() - ANTIGUEDAD_RESERVA_MS) },
+  });
+
+  for (let cupo = 0; cupo < MAX_FOTOS_POR_CENTRO; cupo += 1) {
+    try {
+      return await Foto.create({
+        centro: centroId,
+        cupo,
+        estado: "subiendo",
+        url: `https://pending.invalid/${datos.reservationId}`,
+        publicId: `pending/${datos.reservationId}`,
+        descripcion: datos.descripcion,
+        orden: datos.orden,
+        esPrincipal: false,
+      });
+    } catch (error) {
+      if (error.code !== 11000) throw error;
+    }
+  }
+
+  return null;
 }
 
 async function sincronizarFotoCentro(centroId, foto) {
@@ -161,6 +232,7 @@ function formatearFoto(foto) {
     descripcion: foto.descripcion,
     orden: foto.orden,
     esPrincipal: foto.esPrincipal,
+    estado: foto.estado,
     createdAt: foto.createdAt,
     updatedAt: foto.updatedAt,
   };
@@ -174,7 +246,10 @@ async function limpiarFotosDeCentro(centro) {
 
   await Foto.updateMany(
     { centro: centro._id },
-    { $set: { estado: "eliminando", esPrincipal: false } },
+    {
+      $set: { estado: "eliminando", esPrincipal: false },
+      $unset: { cupo: 1 },
+    },
   );
   await sincronizarFotoCentro(centro._id, null);
 
@@ -194,6 +269,8 @@ async function limpiarFotosDeCentro(centro) {
 
 module.exports = {
   migrarFotoLegada,
+  asegurarEspaciosFotos,
+  reservarFoto,
   sincronizarFotoCentro,
   marcarFotoPrincipal,
   adjuntarFotosPrincipales,

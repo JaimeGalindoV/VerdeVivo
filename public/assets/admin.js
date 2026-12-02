@@ -1,11 +1,17 @@
 const $ = selector => document.querySelector(selector);
 const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
-const token = sessionStorage.getItem('verde-vivo-token');
+let token = sessionStorage.getItem('verde-vivo-token');
 const PAGE_SIZE = 20;
 let currentPage = 1;
 let pages = 1;
 let materials = [];
 let centers = [];
+let adminSocket;
+const reportNotice = window.VerdeVivoRealtime.crearAviso(
+  $('#report-notice'),
+  $('#report-notice-close'),
+  8000
+);
 
 async function api(path, method = 'GET', data) {
   const headers = {Accept: 'application/json', Authorization: `Bearer ${token}`};
@@ -21,6 +27,54 @@ async function api(path, method = 'GET', data) {
   const result = await response.json();
   if (!response.ok) throw Error(typeof result.error === 'string' ? result.error : result.mensaje || result.message || 'No se pudo completar la operación.');
   return result;
+}
+function showReportNotice() {
+  reportNotice.mostrar();
+}
+function setSocketStatus(message, error = false) {
+  const element = $('#socket-status');
+  element.textContent = message;
+  element.classList.toggle('error', error);
+}
+function invalidateSession(message) {
+  token = null;
+  sessionStorage.removeItem('verde-vivo-token');
+  const socket = adminSocket;
+  adminSocket = null;
+  socket?.disconnect();
+  document.querySelectorAll('.tab,.panel').forEach(element => { element.hidden = true; });
+  setStatus(message, true);
+  setSocketStatus('Vuelve a iniciar sesión para recibir avisos.', true);
+}
+function connectAdminSocket() {
+  if (typeof window.io !== 'function') {
+    setSocketStatus('No se pudo cargar Socket.IO. Recarga la página para activar los avisos.', true);
+    return;
+  }
+
+  adminSocket = window.io({auth: {token, adminOnly: true}});
+  adminSocket.on('connect', () => {
+    setSocketStatus('Avisos en tiempo real activos.');
+  });
+  window.VerdeVivoRealtime.escucharPanelAdmin(
+    adminSocket,
+    showReportNotice,
+    loadReports
+  );
+  adminSocket.on('connect_error', error => {
+    if (/token|usuario ya no existe|administrador|falta el token/i.test(error.message)) {
+      invalidateSession('La sesión venció o perdió permisos. Inicia sesión nuevamente.');
+      return;
+    }
+    setSocketStatus('Avisos en tiempo real desconectados; se reintentará automáticamente.', true);
+  });
+  adminSocket.on('disconnect', reason => {
+    if (reason === 'io server disconnect') {
+      invalidateSession('La sesión ya no tiene permisos de administración.');
+    } else {
+      setSocketStatus('Avisos en tiempo real desconectados; se reintentará automáticamente.', true);
+    }
+  });
 }
 function setStatus(message, error = false) {
   const element = $('#page-status');
@@ -149,8 +203,9 @@ async function loadPhotos(centerId) {
       <img src="${esc(photo.url)}" alt="${esc(photo.descripcion || 'Foto del centro')}" loading="lazy">
       <div class="photo-info">${photo.esPrincipal ? '<span class="badge">Principal</span>' : ''}
         <p>${esc(photo.descripcion || 'Sin descripción')}</p>
-        <div class="photo-actions">${photo._id && !photo.esPrincipal ? `<button class="button secondary" type="button" data-main-photo="${esc(photo._id)}">Hacer principal</button>` : ''}
-          ${photo._id ? `<button class="button secondary" type="button" data-delete-photo="${esc(photo._id)}">Eliminar</button>` : '<span class="item-meta">Foto principal anterior</span>'}</div>
+        <div class="photo-actions">${photo.estado === 'eliminando' ? '<span class="item-meta">Limpieza pendiente</span>' : ''}
+          ${photo._id && photo.estado === 'activa' && !photo.esPrincipal ? `<button class="button secondary" type="button" data-main-photo="${esc(photo._id)}">Hacer principal</button>` : ''}
+          ${photo._id ? `<button class="button secondary" type="button" data-delete-photo="${esc(photo._id)}">${photo.estado === 'eliminando' ? 'Reintentar limpieza' : 'Eliminar'}</button>` : '<span class="item-meta">Foto principal anterior</span>'}</div>
       </div></article>`).join('') || '<p class="empty">Este centro aún no tiene fotos.</p>';
   } catch (error) {
     target.innerHTML = `<p class="empty">${esc(error.message)}</p>`;
@@ -215,14 +270,22 @@ $('#material-cancel').addEventListener('click', () => {
   $('#material-cancel').hidden = true;
 });
 $('#photo-center').addEventListener('change', event => loadPhotos(event.currentTarget.value));
+$('#report-notice-close').addEventListener('click', () => {
+  reportNotice.ocultar();
+});
 $('#photo-form').addEventListener('submit', async event => {
   event.preventDefault();
   const form = event.currentTarget;
   const file = form.elements.imagen.files[0];
   if (!file) return;
+  const descripcion = form.elements.descripcion.value.trim();
+  if (descripcion.length > 500) {
+    formStatus('photo-status', 'La descripción no debe pasar de 500 caracteres.', true);
+    return;
+  }
   const data = new FormData();
   data.append('imagen', file);
-  data.append('descripcion', form.elements.descripcion.value.trim());
+  data.append('descripcion', descripcion);
   const button = form.querySelector('[type=submit]');
   button.disabled = true;
   try {
@@ -285,6 +348,9 @@ document.addEventListener('click', async event => {
   }
 });
 $('#logout').addEventListener('click', () => {
+  const socket = adminSocket;
+  adminSocket = null;
+  socket?.disconnect();
   sessionStorage.removeItem('verde-vivo-token');
   window.location.assign('index.html');
 });
@@ -308,6 +374,7 @@ initTabs();
     $('#admin-name').textContent = usuario.nombre || usuario.email;
     await Promise.all([loadMaterials(), loadCenters()]);
     await loadReports();
+    connectAdminSocket();
     setStatus('Sesión de administración activa.');
   } catch (error) {
     setStatus(error.message, true);
