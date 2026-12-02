@@ -10,6 +10,16 @@
 | **Integrante** | Brenda Liliana Fernández Martínez - Expediente: 758129 |
 | **Integrante** | Jaime Enrique Galindo Villegas - Expediente: 745909 |
 
+## Reparto del trabajo
+
+| Integrante | Features o recursos CRUD a su cargo | Qué implementó / qué falta | Evidencia en GitHub |
+|---|---|---|---|
+| **Ana Lucía Goche López** | Huellas de carbono mensuales (CRUD) y calculadora. En colaboración con Brenda, base inicial de materiales y centros. | Implementó el cálculo y el CRUD mensual de huellas, con historial, comparación entre meses y consejos cuando aumentan las emisiones. Participó en la base inicial de materiales y centros; Jaime completó los CRUD y el trabajo de coordenadas/geocodificación. | [Inicio de huella](https://github.com/JaimeGalindoV/VerdeVivo/commit/f4c55e1), [avance de huella](https://github.com/JaimeGalindoV/VerdeVivo/commit/3e045cf), [pruebas unitarias](https://github.com/JaimeGalindoV/VerdeVivo/commit/9b510d2), [pruebas de huellas](tests/integration/huellas.test.js), [prueba unitaria del cálculo](tests/unit/huella-carbono.service.test.js). Añadir aquí los commits de la base inicial del repositorio anterior. |
+| **Brenda Liliana Fernández Martínez** | Reportes y fotos de centros (CRUD). En colaboración con Ana, base inicial de materiales y centros. | Implementó reportes y la galería de fotos con almacenamiento en Cloudinary. Participó en la base inicial de materiales y centros; Jaime completó los CRUD y el trabajo de coordenadas/geocodificación. | [CRUD de reportes](https://github.com/JaimeGalindoV/VerdeVivo/commit/64b5f7f), [carga con Cloudinary](https://github.com/JaimeGalindoV/VerdeVivo/commit/d11fd36), [CRUD de fotos](https://github.com/JaimeGalindoV/VerdeVivo/commit/a4a27d7), [pruebas de reportes](tests/integration/reportes.test.js), [pruebas de fotos](tests/integration/foto-centro.test.js). Añadir aquí los commits de la base inicial del repositorio anterior. |
+| **Jaime Enrique Galindo Villegas** | Finalización de los CRUD de materiales y centros; favoritos. | Completó las operaciones de materiales y centros, incorporó la geocodificación/coordenadas y desarrolló favoritos. | [CRUD de materiales](https://github.com/JaimeGalindoV/VerdeVivo/commit/b79443a), [CRUD de centros y geocodificación](https://github.com/JaimeGalindoV/VerdeVivo/commit/8587c29), [CRUD de favoritos](https://github.com/JaimeGalindoV/VerdeVivo/commit/74b2ac6), [pruebas de materiales](tests/integration/materiales.test.js), [pruebas de centros](tests/integration/centros.test.js), [pruebas de favoritos](tests/integration/favoritos.test.js). |
+
+**Evidencia de la base inicial:** los commits donde Ana y Brenda prepararon inicialmente los datos/estructura de materiales y centros pertenecen al repositorio anterior. No aparecen en el historial de este repositorio; se deben agregar sus enlaces o SHA recuperados para que esa contribución quede verificable.
+
 ## ¿Qué es Verde Vivo?
 
 Verde Vivo es una pagina web de educación ambiental que ayuda a las personas a **saber dónde reciclar** en la zona metropolitana de Guadalajara. El usuario elige uno o varios tipos de material (ropa y calzado, papel y cartón, plásticos, electrónicos o vidrios) y la página le muestra los centros de acopio que los reciben, ordenados del más cercano al más lejano, con su dirección, teléfonos, horario, sitio web y foto.
