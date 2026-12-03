@@ -7,7 +7,11 @@ const { noEncontrado, manejadorErrores } = require('./middlewares/errorHandler')
 
 const app = express();
 
-app.use(cors({ origin: env.CORS_ORIGIN.length ? env.CORS_ORIGIN : true }));
+// El frontend se sirve desde este mismo servidor (mismo origen) y no necesita CORS.
+// Solo se habilita para los orígenes externos listados en CORS_ORIGIN; sin él, otros sitios quedan bloqueados.
+if (env.CORS_ORIGIN.length) {
+    app.use(cors({ origin: env.CORS_ORIGIN }));
+}
 app.use(express.json({ limit: '1mb' }));
 
 app.use(express.static(path.join(__dirname, '..', 'public')));

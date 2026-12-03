@@ -113,7 +113,7 @@ tests/setup.js, tests/helpers/, tests/unit/, tests/integration/
    ```dotenv
    PORT=3000
    MONGODB_URI=mongodb://admin:admin123@localhost:27017/verde_vivo?authSource=admin
-   CORS_ORIGIN=http://localhost:5173
+   CORS_ORIGIN=
    JWT_SECRET=una-cadena-larga-y-secreta
    JWT_EXPIRES_IN=7d
    GOOGLE_CLIENT_ID=xxxxxxxx.apps.googleusercontent.com
@@ -123,7 +123,7 @@ tests/setup.js, tests/helpers/, tests/unit/, tests/integration/
    CLOUDINARY_API_KEY=tu-api-key
    CLOUDINARY_API_SECRET=tu-api-secret
    ```
-   En producción, `CORS_ORIGIN` es obligatorio y debe contener el/los origen(es) completos permitidos, separados por comas. En desarrollo local puede quedar vacío.
+   `CORS_ORIGIN` es opcional. El frontend de `public/` se sirve desde este mismo servidor (mismo origen), así que no necesita CORS y la variable puede quedar vacía. Solo si un frontend en **otro** origen debe consumir la API o Socket.IO, se listan sus orígenes completos separados por comas (por ejemplo `http://localhost:5173`). Sin la variable, los navegadores bloquean las peticiones de otros sitios.
    `GEOCODING_USER_AGENT` identifica a la aplicación ante Nominatim, que exige un `User-Agent` con un contacto. `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` y `CLOUDINARY_API_SECRET` son necesarias para iniciar el servidor fuera de pruebas y habilitar la galería.
 
 3. Tener MongoDB corriendo. Si usas Docker:
@@ -576,8 +576,8 @@ El workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) ejecuta `npm 
 El archivo [`render.yaml`](./render.yaml) prepara un Web Service en Render con `npm ci`, `npm start` y `/api/health` como health check. Para desplegar:
 
 1. Crea una base MongoDB Atlas y un usuario de base de datos con acceso limitado a esa base.
-2. Conecta el repositorio en Render usando el Blueprint. Configura los valores marcados `sync: false`: `MONGODB_URI`, `JWT_SECRET`, `GOOGLE_CLIENT_ID`, `ADMIN_EMAILS`, `CORS_ORIGIN`, `GEOCODING_USER_AGENT` y las tres variables `CLOUDINARY_*`.
-3. Usa un `JWT_SECRET` aleatorio y configura `CORS_ORIGIN` con el origen exacto del frontend. En Google Identity, autoriza ese origen para el cliente usado por la aplicación.
+2. Conecta el repositorio en Render usando el Blueprint. Configura los valores marcados `sync: false`: `MONGODB_URI`, `JWT_SECRET`, `GOOGLE_CLIENT_ID`, `ADMIN_EMAILS`, `GEOCODING_USER_AGENT` y las tres variables `CLOUDINARY_*`. `CORS_ORIGIN` puede quedar vacía porque el frontend se sirve desde el mismo servicio.
+3. Usa un `JWT_SECRET` aleatorio. En Google Identity, autoriza el origen del servicio (`https://<servicio>.onrender.com`) para el cliente usado por la aplicación.
 4. Cuando Render termine el despliegue, comprueba `https://<servicio>.onrender.com/api/health`.
 
 `npm run seed` borra y vuelve a cargar materiales y centros; úsalo solo al inicializar o si realmente quieres reemplazar esos datos. No lo ejecutes sobre una base de producción con cambios que deban conservarse. La URL pública y las credenciales de producción se agregan después de crear los servicios; no se guardan en este repositorio.
