@@ -1,4 +1,4 @@
-const { firmarToken, verificarToken } = require('../../src/services/token.service');
+const { firmarToken, verificarToken, revocarToken, estaRevocado } = require('../../src/services/token.service');
 
 describe('token.service', () => {
     const usuario = { _id: '507f1f77bcf86cd799439011', rol: 'usuario' };
@@ -9,6 +9,25 @@ describe('token.service', () => {
 
         expect(payload.sub).toBe(usuario._id);
         expect(payload.rol).toBe(usuario.rol);
+    });
+
+    it('cada token lleva un jti distinto', () => {
+        const primero = verificarToken(firmarToken(usuario));
+        const segundo = verificarToken(firmarToken(usuario));
+
+        expect(primero.jti).toEqual(expect.any(String));
+        expect(primero.jti).not.toBe(segundo.jti);
+    });
+
+    it('revocarToken marca el jti como revocado y es idempotente', async () => {
+        const payload = verificarToken(firmarToken(usuario));
+
+        expect(await estaRevocado(payload.jti)).toBe(false);
+
+        await revocarToken(payload);
+        await revocarToken(payload);
+
+        expect(await estaRevocado(payload.jti)).toBe(true);
     });
 
     it('lanza un error al verificar un token invalido', () => {

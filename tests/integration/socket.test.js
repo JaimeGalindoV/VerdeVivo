@@ -158,3 +158,41 @@ describe('Socket.IO de reportes', () => {
         }
     });
 });
+
+describe('Socket.IO y cierre de sesión', () => {
+    it('al hacer logout se desconectan solo los sockets de esa sesión', async () => {
+        const usuario = await crearUsuario();
+        const tokenCerrado = tokenDe(usuario);
+        const tokenActivo = tokenDe(usuario);
+        const clienteCerrado = crearSocket(tokenCerrado);
+        const clienteActivo = crearSocket(tokenActivo);
+        await Promise.all([esperarConexion(clienteCerrado), esperarConexion(clienteActivo)]);
+
+        try {
+            const desconexion = new Promise(resolve => clienteCerrado.once('disconnect', resolve));
+            const respuesta = await request(app)
+                .post('/api/auth/logout')
+                .set('Authorization', `Bearer ${tokenCerrado}`);
+
+            expect(respuesta.status).toBe(204);
+            await expect(desconexion).resolves.toBe('io server disconnect');
+            expect(clienteActivo.connected).toBe(true);
+        } finally {
+            clienteCerrado.close();
+            clienteActivo.close();
+        }
+    });
+
+    it('rechaza conectar con un token revocado', async () => {
+        const token = tokenDe(await crearUsuario());
+        await request(app).post('/api/auth/logout').set('Authorization', `Bearer ${token}`);
+
+        const cliente = crearSocket(token);
+        const error = new Promise(resolve => cliente.once('connect_error', resolve));
+
+        await expect(error).resolves.toMatchObject({
+            message: 'El token ya no es válido porque se cerró la sesión'
+        });
+        cliente.close();
+    });
+});
