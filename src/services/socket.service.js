@@ -1,7 +1,8 @@
 const { Server } = require('socket.io');
 const env = require('../config/env');
 const Usuario = require('../models/usuario.model');
-const { verificarToken } = require('./token.service');
+const HttpError = require('../utils/HttpError');
+const { leerSesion } = require('./sesion.service');
 
 let io;
 
@@ -20,31 +21,26 @@ function inicializarSocket(server) {
             return next(new Error('Falta el token de acceso'));
         }
 
-        let payload;
+        let sesion;
 
         try {
-            payload = verificarToken(token);
-        } catch {
-            return next(new Error('El token no es válido o venció'));
-        }
-
-        try {
-            const usuario = await Usuario.findById(payload.sub).select('_id rol');
-
-            if (!usuario) {
-                return next(new Error('El usuario ya no existe'));
-            }
-            if (socket.handshake.auth?.adminOnly === true && usuario.rol !== 'admin') {
-                return next(new Error('Esta conexión requiere una cuenta de administrador'));
-            }
-
-            socket.data.usuarioId = usuario._id.toString();
-            socket.data.esAdmin = usuario.rol === 'admin';
-            socket.data.expiraEn = payload.exp * 1000;
-            return next();
+            sesion = await leerSesion(token);
         } catch (error) {
-            return next(error);
+            return next(error instanceof HttpError ? new Error(error.message) : error);
         }
+
+        const { payload, usuario } = sesion;
+
+        if (socket.handshake.auth?.adminOnly === true && usuario.rol !== 'admin') {
+            return next(new Error('Esta conexión requiere una cuenta de administrador'));
+        }
+
+        socket.data.usuarioId = usuario._id.toString();
+        socket.data.esAdmin = usuario.rol === 'admin';
+        socket.data.expiraEn = payload.exp * 1000;
+        // Identifica la sesión para desconectar sus sockets al hacer logout.
+        socket.data.jti = payload.jti;
+        return next();
     });
 
     io.on('connection', socket => {
@@ -97,8 +93,24 @@ function emitirReporteActualizado(usuarioId, reporte) {
     });
 }
 
+/**
+ * Desconecta los sockets abiertos con un token (jti) que se acaba de revocar con logout.
+ */
+async function desconectarSesion(jti) {
+    if (!io) return;
+
+    const sockets = await io.fetchSockets();
+
+    for (const socket of sockets) {
+        if (socket.data.jti === jti) {
+            socket.disconnect(true);
+        }
+    }
+}
+
 module.exports = {
     inicializarSocket,
+    desconectarSesion,
     emitirReporteCreado,
     emitirReporteActualizado
 };
