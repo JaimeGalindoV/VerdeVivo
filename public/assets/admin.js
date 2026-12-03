@@ -347,10 +347,17 @@ document.addEventListener('click', async event => {
     if (button.isConnected) button.disabled = false;
   }
 });
-$('#logout').addEventListener('click', () => {
+$('#logout').addEventListener('click', async event => {
+  event.currentTarget.disabled = true;
+  // Primero se cierra el socket desde el cliente para que la revocación no se muestre como sesión vencida.
   const socket = adminSocket;
   adminSocket = null;
   socket?.disconnect();
+  // Revoca el token en el servidor; si falla, la sesión local se cierra de todos modos.
+  if (token) {
+    try { await api('/auth/logout', 'POST'); } catch {}
+  }
+  token = null;
   sessionStorage.removeItem('verde-vivo-token');
   window.location.assign('index.html');
 });
