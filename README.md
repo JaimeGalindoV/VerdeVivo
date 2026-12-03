@@ -571,13 +571,43 @@ Responde 204 sin cuerpo; 404 si no existe o es de otro usuario.
 
 ## CI y despliegue
 
-El workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) ejecuta `npm ci` y `npm test` en pushes a `main` y pull requests dirigidos a `main`. También guarda en caché el binario de `mongodb-memory-server`.
+### Flujo
 
-El archivo [`render.yaml`](./render.yaml) prepara un Web Service en Render con `npm ci`, `npm start` y `/api/health` como health check. Para desplegar:
+```
+push a main ──► GitHub Actions: pruebas ──► ¿pasan? ──sí──► Deploy Hook de Render ──► Render despliega
+pull request ──► GitHub Actions: pruebas (no despliega)
+```
+
+El workflow [`.github/workflows/ci-cd.yml`](.github/workflows/ci-cd.yml) tiene dos jobs:
+
+| Job | Cuándo corre | Qué hace |
+|---|---|---|
+| **Pruebas** (`ci`) | En cada push y pull request a `main`, y a mano desde la pestaña *Actions* (`workflow_dispatch`) | `npm ci` y `npm test` (con caché del binario de `mongodb-memory-server`). Después empaqueta `src`, `public`, `scripts`, `package.json` y `package-lock.json` en el artefacto `verde-vivo-api.zip`, que se conserva 7 días en GitHub como evidencia del build. |
+| **Desplegar en Render** (`deploy`) | Solo si **Pruebas** pasó, en un push a `main` o una ejecución manual sobre `main`; nunca desde un pull request | Hace un `POST` al Deploy Hook de Render, guardado en el secret `RENDER_DEPLOY_HOOK`. Falla si el secret no existe. |
+
+Así, Render solo despliega código de `main` que pasó las pruebas.
+
+### Configuración en Render (una sola vez)
+
+El servicio se crea a mano en Render como **Web Service** conectado a este repositorio:
+
+| Opción | Valor |
+|---|---|
+| Runtime | Node |
+| Branch | `main` |
+| Build Command | `npm ci` |
+| Start Command | `npm start` |
+| Health Check Path | `/api/health` |
+| Auto-Deploy | **Off**: el despliegue lo dispara GitHub Actions. Si queda activo, Render desplegaría cada push aunque las pruebas fallen. |
+
+Variables de entorno del servicio: `NODE_ENV=production`, `MONGODB_URI` (con el nombre de la base, p. ej. `.../verde_vivo?...`), `JWT_SECRET` (aleatorio), `GOOGLE_CLIENT_ID`, `ADMIN_EMAILS`, `GEOCODING_USER_AGENT` y las tres `CLOUDINARY_*`. `CORS_ORIGIN` puede quedar vacía porque el frontend se sirve desde el mismo servicio.
+
+Pasos:
 
 1. Crea una base MongoDB Atlas y un usuario de base de datos con acceso limitado a esa base.
-2. Conecta el repositorio en Render usando el Blueprint. Configura los valores marcados `sync: false`: `MONGODB_URI`, `JWT_SECRET`, `GOOGLE_CLIENT_ID`, `ADMIN_EMAILS`, `GEOCODING_USER_AGENT` y las tres variables `CLOUDINARY_*`. `CORS_ORIGIN` puede quedar vacía porque el frontend se sirve desde el mismo servicio.
-3. Usa un `JWT_SECRET` aleatorio. En Google Identity, autoriza el origen del servicio (`https://<servicio>.onrender.com`) para el cliente usado por la aplicación.
-4. Cuando Render termine el despliegue, comprueba `https://<servicio>.onrender.com/api/health`.
+2. Crea el Web Service en Render con la tabla anterior y sus variables de entorno.
+3. En Render, en *Settings → Deploy Hook*, copia la URL del hook. En GitHub, guárdala como secret del repositorio (*Settings → Secrets and variables → Actions*) con el nombre `RENDER_DEPLOY_HOOK`. La URL del hook permite desplegar a quien la tenga: no la publiques ni la guardes en el repositorio.
+4. En Google Identity, autoriza el origen del servicio (`https://<servicio>.onrender.com`) para el cliente usado por la aplicación.
+5. Haz push a `main` (o ejecuta el workflow a mano) y, cuando Render termine, comprueba `https://<servicio>.onrender.com/api/health`.
 
 `npm run seed` borra y vuelve a cargar materiales y centros; úsalo solo al inicializar o si realmente quieres reemplazar esos datos. No lo ejecutes sobre una base de producción con cambios que deban conservarse. La URL pública y las credenciales de producción se agregan después de crear los servicios; no se guardan en este repositorio.
