@@ -67,7 +67,7 @@ async function api(path, method = 'GET', data) {
   return json;
 }
 function hideReportNotice() {
-  reportNotice.hide();
+  reportNotice.ocultar();
 }
 function showReportNotice(message = 'Nuevo reporte recibido', isError = false) {
   $('#report-notice-message').textContent = message;
