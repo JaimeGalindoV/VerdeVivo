@@ -67,7 +67,7 @@ async function api(path, method = 'GET', data) {
   return json;
 }
 function hideReportNotice() {
-  reportNotice.hide();
+  reportNotice.ocultar();
 }
 function showReportNotice(message = 'Nuevo reporte recibido', isError = false) {
   $('#report-notice-message').textContent = message;
@@ -300,7 +300,16 @@ async function openAccount() {
       <div id="my-reports"><p>Cargando reportes…</p></div>
       <p id="dialog-status" role="status"></p>
       <div class="actions"><button class="button outline" id="logout">Cerrar sesión</button></div>`);
-    $('#logout').onclick = () => {
+    $('#logout').onclick = async () => {
+      $('#logout').disabled = true;
+      // Primero se cierra el socket desde el cliente para que la revocación no dispare el aviso de sesión vencida.
+      userSocket?.disconnect();
+      userSocket = null;
+      userSocketToken = null;
+      // Revoca el token en el servidor; si falla (p. ej. sin red), la sesión local se cierra de todos modos.
+      try { await api('/auth/logout', 'POST'); } catch {}
+      // Evita que Google vuelva a iniciar la sesión automáticamente.
+      window.google?.accounts?.id?.disableAutoSelect();
       token = null;
       user = null;
       sessionStorage.removeItem('verde-vivo-token');

@@ -56,7 +56,7 @@ El login es con Google. Un usuario es administrador si su correo está en `ADMIN
 - **Nominatim (OpenStreetMap)**: obtiene automáticamente las coordenadas de cada centro a partir de su dirección.
 - **Cloudinary**: almacena las imágenes de las galerías de centros.
 
-Socket.IO notifica a los administradores cuando llega un reporte y al autor cuando un administrador cambia su estado. Las sesiones autenticadas se validan con el mismo JWT que usa la API.
+Socket.IO notifica a los administradores cuando llega un reporte y al autor cuando un administrador cambia su estado. Las sesiones autenticadas se validan con el mismo JWT que usa la API, y al cerrar sesión se desconectan.
 
 ## Tecnologías
 
@@ -154,7 +154,7 @@ Corre con Jest usando `mongodb-memory-server`, así que no necesita una instanci
 
 ## Endpoints
 
-Las rutas que requieren sesión llevan el encabezado `Authorization: Bearer <token>`, con el token que regresa `POST /api/auth/google`.
+Las rutas que requieren sesión llevan el encabezado `Authorization: Bearer <token>`, con el token que regresa `POST /api/auth/google`. El token deja de servir cuando vence (`JWT_EXPIRES_IN`) o cuando se cierra esa sesión con `POST /api/auth/logout`.
 
 Toda respuesta de error tiene la forma `{ "error": "mensaje", "detalles": [...] }` (`detalles` solo en validación, duplicado o borrado bloqueado).
 
@@ -171,7 +171,7 @@ La calculadora estima emisiones mensuales de transporte, energía en el hogar y 
 | Código | Cuándo |
 |---|---|
 | 400 | Validación o parámetro de id mal formado |
-| 401 | Falta el token, es inválido o venció |
+| 401 | Falta el token, es inválido, venció o su sesión se cerró |
 | 403 | La acción requiere ser administrador |
 | 404 | No existe |
 | 409 | Registro duplicado o borrado bloqueado |
@@ -305,6 +305,17 @@ Requiere sesión. Regresa el usuario del token.
 ```json
 { "usuario": { "_id": "...", "email": "...", "nombre": "...", "rol": "usuario" } }
 ```
+
+### `POST /api/auth/logout`
+
+Requiere sesión. Cierra la sesión del token enviado: responde 204 sin cuerpo y, desde ese momento, ese token responde 401 en todas las rutas y no puede abrir conexiones de Socket.IO. Los sockets abiertos con ese token se desconectan.
+
+- Solo cierra **esa** sesión: si el usuario inició sesión en otro navegador o dispositivo, esos tokens siguen activos.
+- Cada token lleva un identificador único (`jti`). Al cerrar sesión, ese identificador se guarda en la colección `tokens_revocados` solo hasta el vencimiento original del token; un índice TTL de MongoDB lo borra después.
+- Responde 401 si falta el token, es inválido o la sesión ya estaba cerrada.
+- Los tokens emitidos antes de esta función no traen `jti` y se rechazan con 401: basta con iniciar sesión de nuevo.
+
+Los botones "Cerrar sesión" de la página principal y del panel de administración llaman a esta ruta y después borran el token del navegador. También desactivan la selección automática de Google para que la cuenta no vuelva a entrar sola.
 
 ### `GET /api/materiales`
 

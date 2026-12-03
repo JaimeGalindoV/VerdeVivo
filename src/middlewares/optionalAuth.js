@@ -1,5 +1,4 @@
-const Usuario = require('../models/usuario.model');
-const { verificarToken } = require('../services/token.service');
+const { leerSesion } = require('../services/sesion.service');
 
 async function optionalAuth(req, res, next) {
     const encabezado = req.headers.authorization || '';
@@ -10,14 +9,12 @@ async function optionalAuth(req, res, next) {
     }
 
     try {
-        const payload = verificarToken(token);
-        const usuario = await Usuario.findById(payload.sub);
+        const { payload, usuario } = await leerSesion(token);
 
-        if (usuario) {
-            req.usuario = usuario;
-        }
+        req.usuario = usuario;
+        req.sesion = payload;
     } catch {
-        // sin token valido, se deja pasar sin req.usuario
+        // Token inválido, vencido o revocado: se deja pasar sin req.usuario.
     }
 
     next();

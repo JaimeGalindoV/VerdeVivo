@@ -1,7 +1,8 @@
 const Usuario = require('../models/usuario.model');
 const env = require('../config/env');
 const { verificarIdToken } = require('../services/google.service');
-const { firmarToken } = require('../services/token.service');
+const { firmarToken, revocarToken } = require('../services/token.service');
+const { desconectarSesion } = require('../services/socket.service');
 const HttpError = require('../utils/HttpError');
 
 async function google(req, res) {
@@ -30,7 +31,19 @@ async function me(req, res) {
     res.json({ usuario: req.usuario });
 }
 
+/**
+ * Cierra la sesión actual: revoca el token con el que se hizo la petición
+ * y desconecta sus sockets. Las sesiones del usuario en otros dispositivos siguen activas.
+ */
+async function logout(req, res) {
+    await revocarToken(req.sesion);
+    await desconectarSesion(req.sesion.jti);
+
+    res.status(204).end();
+}
+
 module.exports = {
     google,
-    me
+    me,
+    logout
 };

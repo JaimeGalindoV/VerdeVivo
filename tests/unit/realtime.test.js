@@ -64,3 +64,18 @@ describe('Avisos en tiempo real del frontend', () => {
         expect(recargarReportes).toHaveBeenCalledTimes(1);
     });
 });
+
+describe('Uso del aviso en las páginas', () => {
+    const fs = require('fs');
+    const path = require('path');
+
+    it.each(['site.js', 'admin.js'])('%s solo llama métodos que existen en crearAviso', archivo => {
+        const aviso = crearAviso({ hidden: true }, { addEventListener() {} });
+        const disponibles = Object.keys(aviso);
+        const codigo = fs.readFileSync(path.join(__dirname, '../../public/assets', archivo), 'utf8');
+        const usados = [...codigo.matchAll(/reportNotice\.(\w+)\(/g)].map(([, metodo]) => metodo);
+
+        expect(usados.length).toBeGreaterThan(0);
+        usados.forEach(metodo => expect(disponibles).toContain(metodo));
+    });
+});

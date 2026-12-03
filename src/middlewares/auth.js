@@ -1,5 +1,4 @@
-const Usuario = require('../models/usuario.model');
-const { verificarToken } = require('../services/token.service');
+const { leerSesion } = require('../services/sesion.service');
 const HttpError = require('../utils/HttpError');
 
 async function auth(req, res, next) {
@@ -10,21 +9,11 @@ async function auth(req, res, next) {
         throw new HttpError(401, 'Falta el token de acceso');
     }
 
-    let payload;
-
-    try {
-        payload = verificarToken(token);
-    } catch {
-        throw new HttpError(401, 'El token no es válido o venció');
-    }
-
-    const usuario = await Usuario.findById(payload.sub);
-
-    if (!usuario) {
-        throw new HttpError(401, 'El usuario ya no existe');
-    }
+    const { payload, usuario } = await leerSesion(token);
 
     req.usuario = usuario;
+    // Datos del token actual (jti, exp); los usa el logout para revocarlo.
+    req.sesion = payload;
     next();
 }
 
