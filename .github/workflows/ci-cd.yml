@@ -1,0 +1,80 @@
+name: CI/CD
+
+# Flujo: push a main -> pruebas (ci) -> si pasan, GitHub Actions le pide a Render que despliegue (deploy).
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch: # permite correrlo a mano desde la pestaña Actions
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: Pruebas
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Obtener código
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Restaurar caché de MongoDB en memoria
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/mongodb-binaries
+          key: mongodb-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: |
+            mongodb-${{ runner.os }}-
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Ejecutar pruebas
+        run: npm test
+
+      - name: Empaquetar
+        run: zip -r verde-vivo-api.zip src public scripts package.json package-lock.json
+
+      - name: Subir artefacto
+        uses: actions/upload-artifact@v4
+        with:
+          name: verde-vivo-api
+          path: verde-vivo-api.zip
+          retention-days: 7
+
+  deploy:
+    name: Desplegar en Render
+    needs: ci
+    # Solo en push (o ejecución manual) sobre main; nunca desde un pull request.
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Llamar al Deploy Hook de Render
+        env:
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$RENDER_DEPLOY_HOOK" ]; then
+            echo "Falta el secret RENDER_DEPLOY_HOOK en GitHub"
+            exit 1
+          fi
+
+          curl \
+            --fail \
+            --silent \
+            --show-error \
+            --request POST \
+            "$RENDER_DEPLOY_HOOK"
+
+          echo "Render recibió la solicitud de despliegue"
