@@ -10,11 +10,8 @@ function inicializarSocket(server) {
         throw new Error('Socket.IO ya está inicializado');
     }
 
-    io = new Server(server, {
-        cors: {
-            origin: env.CORS_ORIGIN.length ? env.CORS_ORIGIN : true
-        }
-    });
+    // Igual que la API: sin CORS_ORIGIN solo se aceptan conexiones del mismo origen.
+    io = new Server(server, env.CORS_ORIGIN.length ? { cors: { origin: env.CORS_ORIGIN } } : {});
 
     io.use(async (socket, next) => {
         const token = socket.handshake.auth?.token;

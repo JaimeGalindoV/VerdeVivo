@@ -38,10 +38,6 @@ if (!GOOGLE_CLIENT_ID && NODE_ENV !== "test") {
   throw new Error("Falta la variable de entorno GOOGLE_CLIENT_ID");
 }
 
-if (NODE_ENV === "production" && !origenesCors.length) {
-  throw new Error("Falta configurar CORS_ORIGIN en producción");
-}
-
 if (!GEOCODING_USER_AGENT && NODE_ENV !== "test") {
   throw new Error("Falta la variable de entorno GEOCODING_USER_AGENT");
 }
