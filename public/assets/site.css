@@ -96,3 +96,13 @@
 .account-report strong { margin-right: 8px; }
 .report-status { display: inline-block; padding: 3px 8px; border-radius: 100px; background: #edf2e6; font-size: .8rem; }
 .account-report p { margin-top: 6px; color: var(--muted); }
+.legal { max-width: 780px; padding-block: 24px 72px; }
+.legal h1 { font-size: clamp(2.6rem, 6vw, 4rem); margin-bottom: 12px; }
+.legal-meta { color: var(--muted); margin-bottom: 26px; }
+.legal > p, .legal section p { margin-bottom: 14px; }
+.legal section { margin-top: 38px; }
+.legal h2 { font-size: clamp(1.5rem, 3vw, 2rem); letter-spacing: -.04em; margin-bottom: 12px; }
+.legal ul { padding-left: 22px; margin: 0 0 14px; line-height: 1.6; }
+.legal li { margin-block: 6px; }
+.legal code { background: #edf2e6; padding: 1px 6px; border-radius: 6px; font-size: .92em; }
+.legal-link { text-decoration: underline; text-underline-offset: 3px; font-weight: 650; }
