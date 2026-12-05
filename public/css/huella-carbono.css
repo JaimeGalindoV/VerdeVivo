@@ -692,3 +692,75 @@ th { color: var(--forest); background: #f1f4eb; }
   .page-width { width: calc(100% - 32px); }
   .site-footer { align-items: flex-start; flex-direction: column; }
 }
+
+.history-card {
+  padding: 24px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  box-shadow: var(--shadow);
+}
+
+.history-controls {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) auto auto;
+  align-items: end;
+  gap: 12px;
+}
+
+.history-controls .button { white-space: nowrap; }
+.history-controls button:disabled { cursor: not-allowed; opacity: .58; }
+
+.history-message {
+  min-height: 1.5em;
+  margin: 14px 0 0;
+  color: var(--ink-soft);
+  font-size: .9rem;
+}
+
+.history-message a { font-weight: 750; }
+
+.latest-comparison {
+  margin-top: 20px;
+  padding: 18px 20px;
+  background: var(--green-soft);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+
+.latest-comparison h3 { margin-bottom: 8px; }
+.latest-comparison p { margin-bottom: 8px; }
+.latest-comparison ul { margin: 0; padding-left: 20px; }
+.latest-comparison li + li { margin-top: 5px; }
+
+.history-table-wrap { margin-top: 20px; }
+.history-table { min-width: 620px; }
+.history-table caption { padding: 0 0 10px; color: var(--ink-soft); text-align: left; }
+.history-table td { vertical-align: middle; }
+
+.trend-badge {
+  display: inline-flex;
+  padding: 5px 9px;
+  color: var(--ink-soft);
+  background: #edf0e9;
+  border-radius: 999px;
+  font-size: .8rem;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.trend-aumento { color: #7d321d; background: #ffe3d7; }
+.trend-disminucion { color: var(--forest); background: var(--green-soft); }
+.trend-sin_cambio { color: #4d5b50; background: #edf0e9; }
+.trend-first { color: #4d5b50; background: #edf0e9; }
+
+@media (max-width: 700px) {
+  .history-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .history-controls .field { grid-column: 1 / -1; }
+  .history-controls .button { width: 100%; }
+  .history-card { padding: 19px; }
+}
+
+@media (max-width: 480px) {
+  .history-controls { grid-template-columns: 1fr; }
+}

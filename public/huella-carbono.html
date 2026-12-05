@@ -19,6 +19,7 @@
       <a href="index.html#centros">Centros</a>
       <a href="index.html#materiales">Materiales</a>
       <a href="index.html#huella">Mi huella</a>
+      <a href="#historial">Historial</a>
       <a href="index.html#nosotros">Nosotros</a>
     </nav>
     <a class="login" href="index.html?login=1#inicio"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="3"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg></span><span>Iniciar sesión</span></a>
@@ -28,7 +29,7 @@
     <section class="hero page-width">
       <p class="eyebrow">🌎 Tu impacto, en perspectiva</p>
       <h1>Calcula tu huella de carbono</h1>
-      <p class="hero-copy">Explora qué actividades se consideran, revisa las fórmulas y estima las emisiones de un mes. El resultado es orientativo y usa los factores indicados para este proyecto.</p>
+      <p class="hero-copy">Explora qué actividades se consideran, revisa las fórmulas y estima las emisiones de un mes. Inicia sesión para guardar cada mes y comparar tu historial.</p>
       <a class="button button-primary" href="#cuestionario">Empezar cálculo <span aria-hidden="true">→</span></a>
     </section>
 
@@ -273,6 +274,51 @@
         <li><span class="step-number">2</span><span><strong>Convierte a kilogramos</strong><small>gramos × 0.001</small></span><b id="converted-kg">0.00 kg</b></li>
         <li><span class="step-number">3</span><span><strong>Compara con la referencia</strong><small>166.7 kg de CO₂ al mes por persona</small></span><b id="comparison-step">Dentro del límite</b></li>
       </ol>
+    </section>
+
+    <section class="page-width section history-section" id="historial" aria-labelledby="history-title">
+      <div class="section-heading">
+        <p class="eyebrow">04 · Seguimiento</p>
+        <h2 id="history-title">Compara tus meses</h2>
+        <p>Guarda el resultado de cada mes para ver cómo cambia tu huella frente a tu registro anterior.</p>
+      </div>
+      <div class="history-card">
+        <div class="history-controls">
+          <label class="field" for="record-period">
+            <span>Mes que vas a registrar</span>
+            <input id="record-period" type="month" required>
+          </label>
+          <button class="button button-primary" id="save-footprint" type="button" disabled>Guardar huella</button>
+          <button class="button button-secondary" id="refresh-history" type="button" disabled>Actualizar historial</button>
+        </div>
+        <p id="login-required" class="history-message">
+          Inicia sesión para guardar y consultar tus huellas.
+          <a href="index.html?login=1#inicio">Iniciar sesión</a>
+        </p>
+        <p id="save-status" class="history-message" role="status" aria-live="polite"></p>
+        <p id="history-status" class="history-message" role="status" aria-live="polite"></p>
+        <div id="history-panel" hidden>
+          <section id="latest-comparison" class="latest-comparison" aria-labelledby="latest-comparison-title" hidden>
+            <h3 id="latest-comparison-title">Comparación más reciente</h3>
+            <p id="latest-comparison-summary"></p>
+            <ul id="comparison-advice"></ul>
+          </section>
+          <div class="table-wrap history-table-wrap">
+            <table class="history-table">
+              <caption>Historial de huellas y cambio frente al registro anterior</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Mes</th>
+                  <th scope="col">Huella</th>
+                  <th scope="col">Comparación</th>
+                  <th scope="col">Tendencia</th>
+                </tr>
+              </thead>
+              <tbody id="history-rows"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
     </section>
   </main>
 
