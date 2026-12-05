@@ -40,6 +40,9 @@ jobs:
       - name: Instalar dependencias
         run: npm ci
 
+      - name: Validar sintaxis
+        run: npm run build
+
       - name: Ejecutar pruebas
         run: npm test
 

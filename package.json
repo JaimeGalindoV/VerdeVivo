@@ -6,6 +6,7 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
+    "build": "node scripts/build.js",
     "test": "jest --runInBand",
     "seed": "node scripts/seed.js"
   },
@@ -37,5 +38,10 @@
     "mongodb-memory-server": "^11.4.0",
     "socket.io-client": "^4.8.4",
     "supertest": "^7.3.2"
+  },
+  "overrides": {
+    "glob": "^15.0.0",
+    "minimatch": "^11.0.10",
+    "ws": "^8.23.1"
   }
 }

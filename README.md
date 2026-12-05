@@ -14,8 +14,8 @@
 
 | Integrante | Features o recursos CRUD a su cargo | Qué implementó / qué falta | Evidencia en GitHub |
 |---|---|---|---|
-| **Ana Lucía Goche López** | Huellas de carbono mensuales (CRUD) y calculadora. En colaboración con Brenda, base inicial de materiales y centros. | Implementó el cálculo y el CRUD mensual de huellas, con historial, comparación entre meses y consejos cuando aumentan las emisiones. Participó en la base inicial de materiales y centros; Jaime completó los CRUD y el trabajo de coordenadas/geocodificación. | [Inicio de huella](https://github.com/JaimeGalindoV/VerdeVivo/commit/f4c55e1), [avance de huella](https://github.com/JaimeGalindoV/VerdeVivo/commit/3e045cf), [pruebas unitarias](https://github.com/JaimeGalindoV/VerdeVivo/commit/9b510d2), [pruebas de huellas](tests/integration/huellas.test.js), [prueba unitaria del cálculo](tests/unit/huella-carbono.service.test.js). Añadir aquí los commits de la base inicial del repositorio anterior. |
-| **Brenda Liliana Fernández Martínez** | Reportes y fotos de centros (CRUD). En colaboración con Ana, base inicial de materiales y centros. | Implementó reportes y la galería de fotos con almacenamiento en Cloudinary. Participó en la base inicial de materiales y centros; Jaime completó los CRUD y el trabajo de coordenadas/geocodificación. | [CRUD de reportes](https://github.com/JaimeGalindoV/VerdeVivo/commit/64b5f7f), [carga con Cloudinary](https://github.com/JaimeGalindoV/VerdeVivo/commit/d11fd36), [CRUD de fotos](https://github.com/JaimeGalindoV/VerdeVivo/commit/a4a27d7), [pruebas de reportes](tests/integration/reportes.test.js), [pruebas de fotos](tests/integration/foto-centro.test.js). Añadir aquí los commits de la base inicial del repositorio anterior. |
+| **Ana Lucía Goche López** | Huellas de carbono mensuales (CRUD) y calculadora. En colaboración con Brenda, base inicial de materiales y centros. | Implementó el cálculo y el CRUD mensual de huellas, con historial, comparación entre meses y consejos cuando aumentan las emisiones. Participó en la base inicial de materiales y centros; Jaime completó los CRUD y el trabajo de coordenadas/geocodificación. | [Inicio de huella](https://github.com/JaimeGalindoV/VerdeVivo/commit/f4c55e1), [avance de huella](https://github.com/JaimeGalindoV/VerdeVivo/commit/3e045cf), [pruebas unitarias](https://github.com/JaimeGalindoV/VerdeVivo/commit/9b510d2), [pruebas de huellas](tests/integration/huellas.test.js), [prueba unitaria del cálculo](tests/unit/huella-carbono.service.test.js). La evidencia de la base inicial está en el repositorio anterior y no forma parte del historial enlazado aquí. |
+| **Brenda Liliana Fernández Martínez** | Reportes y fotos de centros (CRUD). En colaboración con Ana, base inicial de materiales y centros. | Implementó reportes y la galería de fotos con almacenamiento en Cloudinary. Participó en la base inicial de materiales y centros; Jaime completó los CRUD y el trabajo de coordenadas/geocodificación. | [CRUD de reportes](https://github.com/JaimeGalindoV/VerdeVivo/commit/64b5f7f), [carga con Cloudinary](https://github.com/JaimeGalindoV/VerdeVivo/commit/d11fd36), [CRUD de fotos](https://github.com/JaimeGalindoV/VerdeVivo/commit/a4a27d7), [pruebas de reportes](tests/integration/reportes.test.js), [pruebas de fotos](tests/integration/foto-centro.test.js). La evidencia de la base inicial está en el repositorio anterior y no forma parte del historial enlazado aquí. |
 | **Jaime Enrique Galindo Villegas** | Finalización de los CRUD de materiales y centros; favoritos. | Completó las operaciones de materiales y centros, incorporó la geocodificación/coordenadas y desarrolló favoritos. | [CRUD de materiales](https://github.com/JaimeGalindoV/VerdeVivo/commit/b79443a), [CRUD de centros y geocodificación](https://github.com/JaimeGalindoV/VerdeVivo/commit/8587c29), [CRUD de favoritos](https://github.com/JaimeGalindoV/VerdeVivo/commit/74b2ac6), [pruebas de materiales](tests/integration/materiales.test.js), [pruebas de centros](tests/integration/centros.test.js), [pruebas de favoritos](tests/integration/favoritos.test.js). |
 
 **Evidencia de la base inicial:** los commits donde Ana y Brenda prepararon inicialmente los datos/estructura de materiales y centros pertenecen al repositorio anterior. No aparecen en el historial de este repositorio; se deben agregar sus enlaces o SHA recuperados para que esa contribución quede verificable.
@@ -109,7 +109,14 @@ tests/setup.js, tests/helpers/, tests/unit/, tests/integration/
    npm install
    ```
 
-2. Crear un archivo `.env` (puedes copiar `.env.example`) y completar:
+2. Validar sintaxis y ejecutar las pruebas:
+   ```
+   npm run build
+   npm test
+   ```
+   El proyecto usa JavaScript directamente en Node.js y no requiere transpilar ni generar artefactos; `build` comprueba la sintaxis de los archivos JavaScript de `src/`, `scripts/` y `public/`.
+
+3. Crear un archivo `.env` (puedes copiar `.env.example`) y completar:
    ```dotenv
    PORT=3000
    MONGODB_URI=mongodb://admin:admin123@localhost:27017/verde_vivo?authSource=admin
@@ -126,31 +133,39 @@ tests/setup.js, tests/helpers/, tests/unit/, tests/integration/
    `CORS_ORIGIN` es opcional. El frontend de `public/` se sirve desde este mismo servidor (mismo origen), así que no necesita CORS y la variable puede quedar vacía. Solo si un frontend en **otro** origen debe consumir la API o Socket.IO, se listan sus orígenes completos separados por comas (por ejemplo `http://localhost:5173`). Sin la variable, los navegadores bloquean las peticiones de otros sitios.
    `GEOCODING_USER_AGENT` identifica a la aplicación ante Nominatim, que exige un `User-Agent` con un contacto. `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` y `CLOUDINARY_API_SECRET` son necesarias para iniciar el servidor fuera de pruebas y habilitar la galería.
 
-3. Tener MongoDB corriendo. Si usas Docker:
+4. Tener MongoDB corriendo. Si usas Docker:
    ```
    docker run -d --name mongo-verde-vivo -p 27017:27017 -e MONGO_INITDB_ROOT_USERNAME=admin -e MONGO_INITDB_ROOT_PASSWORD=admin123 mongo
    ```
    Si el contenedor ya existe, solo enciéndelo con `docker start mongo-verde-vivo`.
 
-4. Cargar los datos iniciales (vacía y vuelve a llenar `materiales` y `centros`):
+5. Cargar los datos iniciales (vacía y vuelve a llenar `materiales` y `centros`):
    ```
    npm run seed
    ```
    Las coordenadas ya vienen en `scripts/datos-seed.js`, así que no se consulta Nominatim. Si agregas o cambias centros ahí, `node scripts/geocodificar-centros.js` imprime sus coordenadas para copiarlas.
 
-5. Iniciar el servidor:
+6. Iniciar el servidor:
    ```
    npm run dev
    ```
    Debe mostrar `Servidor en http://0.0.0.0:3000`.
+   Para iniciarlo sin el modo de recarga automática, usa `npm start`.
 
-## Pruebas
+## Pruebas del Entregable 2
+
+Ejecuta la verificación desde una instalación limpia con:
 
 ```
+npm install
+npm run build
 npm test
+npm audit
 ```
 
-Corre con Jest usando `mongodb-memory-server`, así que no necesita una instancia de Mongo local. La primera corrida puede tardar porque descarga el binario de MongoDB. Google, Nominatim y Cloudinary se simulan en las pruebas; la suite no necesita credenciales reales.
+La suite incluye pruebas de integración para autenticación y cierre de sesión, materiales, centros y búsqueda, reportes, favoritos, fotos, huella de carbono, privacidad, CORS, Socket.IO, salud y errores; también prueba servicios y middlewares unitarios. Corre con Jest y `mongodb-memory-server`, así que no necesita MongoDB local. La primera ejecución puede tardar porque descarga el binario de MongoDB. Google, Nominatim y Cloudinary se simulan; las pruebas no necesitan credenciales reales.
+
+`package.json` fija con `overrides` versiones corregidas de `glob`, `minimatch` y `ws`, porque las versiones transitivas de Jest y Socket.IO todavía resuelven rangos vulnerables. Se validaron con la suite completa; al modificarlos, vuelve a ejecutar `npm install`, `npm test` y `npm audit`.
 
 ## Endpoints
 
@@ -166,7 +181,7 @@ El servidor también publica la calculadora educativa de huella de carbono y sus
 - `GET /css/huella-carbono.css`
 - `GET /js/huella-carbono.js`
 
-La calculadora estima emisiones mensuales de transporte, energía en el hogar y alimentación. Los factores se muestran en la página con las unidades asumidas; sus fuentes bibliográficas y periodo de referencia no fueron proporcionados y deben documentarse para validar la estimación.
+La calculadora estima emisiones mensuales de transporte, energía en el hogar y alimentación. Como referencia metodológica general, [Carbon Neutral+ (19 de abril de 2025)](https://www.carbonneutralplus.com/que-es-la-huella-de-carbono/) describe el cálculo como factor de emisión por dato de actividad y explica el uso de CO2 equivalente. Esta fuente no documenta los factores numéricos concretos ni la referencia mensual de 166.7 kg usada por esta calculadora; esos valores requieren fuentes propias antes de considerar validada su precisión.
 
 | Código | Cuándo |
 |---|---|
@@ -246,7 +261,7 @@ Responde 200 con las emisiones por categoría en gramos, el total en gramos y ki
 }
 ```
 
-400 si el cuerpo o alguno de sus valores no es válido. Se conservan los factores educativos descritos en la página; sus fuentes deben documentarse para validar la estimación.
+400 si el cuerpo o alguno de sus valores no es válido. Los factores son educativos y sus fuentes específicas y periodo de referencia siguen pendientes; la referencia metodológica anterior no valida esos valores.
 
 ### Huellas mensuales (`/api/huellas`)
 
@@ -528,7 +543,7 @@ El cuerpo de creación requiere `tipo` y `descripcion`. Los tipos permitidos son
 }
 ```
 
-Cada usuario puede crear hasta 3 reportes pendientes para el mismo centro dentro de cualquier periodo de 24 horas; al superar el límite la API responde 429. El autor puede corregir `tipo` y `descripcion` mientras el reporte siga pendiente. Un administrador puede actualizar `estado` (`pendiente`, `resuelto` o `descartado`) y `respuestaAdmin` (máximo 1000 caracteres); un reporte atendido no puede volver a `pendiente`.
+Cada usuario puede crear hasta 3 reportes para el mismo centro dentro de cualquier periodo móvil de 24 horas; el límite se mantiene aunque los reportes anteriores ya estén atendidos o se hayan borrado. Al superar el límite, la API responde 429. El autor puede corregir `tipo` y `descripcion` mientras el reporte siga pendiente. Un administrador puede actualizar `estado` (`pendiente`, `resuelto` o `descartado`) y `respuestaAdmin` (máximo 1000 caracteres); un reporte atendido no puede volver a `pendiente`.
 
 Los listados aceptan `pagina` (por omisión `1`) y `limite` (por omisión `20`, máximo `100`). La respuesta incluye `reportes` y `paginacion` (`pagina`, `limite`, `total`, `paginas`). El listado administrativo también acepta `estado` y `centro` como filtros. Reportes ajenos se responden como 404; el autor no puede editar ni borrar reportes atendidos (409).
 
@@ -595,7 +610,7 @@ El workflow [`.github/workflows/ci-cd.yml`](.github/workflows/ci-cd.yml) tiene d
 
 | Job | Cuándo corre | Qué hace |
 |---|---|---|
-| **Pruebas** (`ci`) | En cada push y pull request a `main`, y a mano desde la pestaña *Actions* (`workflow_dispatch`) | `npm ci` y `npm test` (con caché del binario de `mongodb-memory-server`). Después empaqueta `src`, `public`, `scripts`, `package.json` y `package-lock.json` en el artefacto `verde-vivo-api.zip`, que se conserva 7 días en GitHub como evidencia del build. |
+| **Pruebas** (`ci`) | En cada push y pull request a `main`, y a mano desde la pestaña *Actions* (`workflow_dispatch`) | `npm ci`, `npm run build` y `npm test` (con caché del binario de `mongodb-memory-server`). Después empaqueta `src`, `public`, `scripts`, `package.json` y `package-lock.json` en el artefacto `verde-vivo-api.zip`, que se conserva 7 días en GitHub. |
 | **Desplegar en Render** (`deploy`) | Solo si **Pruebas** pasó, en un push a `main` o una ejecución manual sobre `main`; nunca desde un pull request | Hace un `POST` al Deploy Hook de Render, guardado en el secret `RENDER_DEPLOY_HOOK`. Falla si el secret no existe. |
 
 Así, Render solo despliega código de `main` que pasó las pruebas.
